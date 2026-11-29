@@ -1,0 +1,5 @@
+case,head_kg,offset_mm,design_g,force_N,moment_Nm,bearing_couple_each_N,bolt_tension_pair_share_each_N,shaft_normal_MPa
+nominal,0.25,45,1,2.4517,0.11032,8.4865,2.7581,0.07977
+design,0.25,45,3,7.355,0.33097,25.4596,8.2744,0.2393
+sensitivity,0.4,65,3,11.768,0.76492,58.8399,19.123,0.55304
+handling_nonrated,1,65,3,29.42,1.9123,147.0998,47.8074,1.38259

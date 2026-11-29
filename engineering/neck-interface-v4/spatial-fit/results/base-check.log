@@ -1,0 +1,11 @@
+mesh 2440 True
+parts Shell 1 [True]
+volumes [100709.4441223881]
+LeftUpright [0.0]
+RightUpright [0.0]
+LeftBacker [0.0]
+RightBacker [0.0]
+Drill (x,y), overlap/full volume mm^3 (-50, -76) 45.39601 45.39601
+Drill (x,y), overlap/full volume mm^3 (-50, -56) 45.39601 45.39601
+Drill (x,y), overlap/full volume mm^3 (50, -76) 45.39601 45.39601
+Drill (x,y), overlap/full volume mm^3 (50, -56) 45.39601 45.39601
