@@ -1,0 +1,4 @@
+source,model,voltage_min_v,voltage_max_v,stall_low_kgf_cm,low_test_v,stall_high_kgf_cm,high_test_v,stall_current_a,dimensions_mm,mass_g,lead_mm,spline_teeth,signal_v,comment,url
+TowerPro,MG92B,5,6.6,3.1,5,3.5,6,unknown,22.8x12x31,13.8,250,,,A35 B22.6 C31 D12 E31.5 F22.8,https://towerpro.com.tw/?product=mg92b
+Adafruit,2307,5,6.6,3.1,4.8,3.5,6,unknown,36x12x31,14,257,20,5,No mechanical stops. Width includes allowance for tabs in E1.,https://www.adafruit.com/product/2307
+DeviceMart,15819780,4.8,6,3.1,4.8,3.5,6,unknown,,,,,,Retailer summary only,https://www.devicemart.co.kr/goods/view?no=15819780

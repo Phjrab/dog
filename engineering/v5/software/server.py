@@ -1,0 +1,313 @@
+"""Local home server. Run: python server.py [serve|pair|reset]."""
+import argparse
+import ipaddress
+import io
+import os
+import secrets
+import shutil
+import sys
+import time
+from datetime import date
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from flask import Flask, Response, abort, jsonify, request, send_file
+from PIL import Image, ImageOps
+from werkzeug.exceptions import HTTPException
+
+from store import (MAX_MEMORIES, SESSION_SECONDS, PUBLIC_KEYS, connect, init, digest,
+                   get, put, issue_pairing, pair, cards, presence, recall)
+
+HERE = Path(__file__).resolve().parent
+OUTPUT = HERE.parent / 'outputs'
+FALLBACK = HERE.parents[2] / 'docs' / 'modeling' / 'review-3.png'
+DEFAULT_ORIGIN = 'http://127.0.0.1:8765'
+
+
+def status(storage, proc=Path('/proc/device-tree/model'), thermal=Path('/sys/class/thermal')):
+    try:
+        model = proc.read_text().strip('\x00\n')
+    except (OSError, UnicodeError):
+        model = ''
+    temp = None
+    if 'Jetson' in model:
+        for zone in thermal.glob('thermal_zone*'):
+            try:
+                if (zone/'type').read_text().strip() == 'cpu-thermal':
+                    temp = round(int((zone/'temp').read_text()) / 1000, 1)
+                    break
+            except (OSError, ValueError):
+                continue
+    return dict(model=model if 'Jetson' in model else '로컬 서버',
+                temperature=temp, free_gb=round(shutil.disk_usage(storage).free / 10**9, 1))
+
+
+def image_bytes(upload):
+    """Decode and re-encode owner photos, dropping metadata and original filenames."""
+    if not upload or not upload.filename:
+        return None, None
+    if upload.stream.seek(0, 2) > 8*1024*1024:
+        abort(413)
+    upload.stream.seek(0)
+    def jpeg(image, edge):
+        image.thumbnail((edge, edge), Image.Resampling.LANCZOS)
+        buffer = io.BytesIO()
+        image.save(buffer, 'JPEG', quality=87, optimize=True)
+        return buffer.getvalue()
+    try:
+        with Image.open(upload.stream, formats=['JPEG', 'PNG', 'WEBP']) as img:
+            if img.width * img.height > 16_000_000 or getattr(img, 'is_animated', False):
+                abort(400, '1,600만 화소 이하의 정지 사진을 선택해 주세요.')
+            clean = ImageOps.exif_transpose(img).convert('RGB')
+            clean.info.clear()
+            return jpeg(clean, 1920), jpeg(clean, 420)
+    except (Image.DecompressionBombError, OSError, ValueError, SyntaxError):
+        abort(400, '읽을 수 있는 JPG, PNG, WebP 사진을 선택해 주세요.')
+
+
+def text_value(data, key, limit, mandatory=False):
+    value = data.get(key, '')
+    if not isinstance(value, str) or len(value) > limit or (mandatory and not value.strip()):
+        abort(400, '내용과 글자 수를 확인해 주세요.')
+    return value.strip()
+
+
+def payload():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        abort(400, '요청 형식을 확인해 주세요.')
+    return data
+
+
+def create_app(home=None, origin=None, output=None):
+    origin = origin or os.environ.get('MALTESE_ORIGIN', DEFAULT_ORIGIN)
+    allowed = urlsplit(origin)
+    secure = allowed.scheme == 'https'
+    path = init(home)
+    assets = Path(output or OUTPUT)
+    app = Flask(__name__)
+    app.config['MAX_CONTENT_LENGTH'] = 9 * 1024 * 1024
+    app.config['MAX_FORM_PARTS'] = 8
+    cookie = '__Host-maltese' if secure else 'maltese_local'
+
+    @app.before_request
+    def authenticate():
+        if request.host != allowed.netloc or request.scheme != allowed.scheme:
+            abort(403, '등록된 서버 주소로 접속해 주세요.')
+        if request.method not in ('GET', 'HEAD'):
+            if request.endpoint == 'phone':
+                if request.headers.get('Origin'):
+                    abort(403)
+                return
+            if request.headers.get('Origin') != origin or request.headers.get('X-Maltese-UI') != '1':
+                abort(403, '관리 화면에서 다시 시도해 주세요.')
+        if request.endpoint in ('static', 'main', 'login', 'poster'):
+            return
+        token = request.cookies.get(cookie, '')
+        with connect(path) as db:
+            valid = db.execute('SELECT 1 FROM sessions WHERE token=? AND expires>?',
+                               (digest(token), int(time.time()))).fetchone()
+            if not valid:
+                abort(401, '기기 연결이 필요합니다.')
+
+    @app.after_request
+    def headers(response):
+        response.headers.update({
+            'Cache-Control': 'private, no-store',
+            'Content-Security-Policy': "default-src 'self'; base-uri 'none'; object-src 'none'; "
+                                       "frame-ancestors 'none'; form-action 'self'; img-src 'self' blob:; "
+                                       "style-src 'self'; script-src 'self'; connect-src 'self'",
+            'X-Content-Type-Options': 'nosniff',
+            'Referrer-Policy': 'no-referrer',
+            'Cross-Origin-Resource-Policy': 'same-origin',
+            'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+        })
+        return response
+
+    @app.errorhandler(HTTPException)
+    def error(exc):
+        desc = '사진 용량이 커요. 8MB 이하로 줄여 주세요.' if exc.code == 413 else exc.description
+        return jsonify(error=desc), exc.code
+
+    @app.get('/')
+    def main():
+        return app.send_static_file('index.html')
+
+    @app.get('/poster')
+    def poster():
+        file = assets / 'greeting-poster.png'
+        return send_file(file if file.is_file() else FALLBACK, mimetype='image/png')
+
+    @app.get('/api/video')
+    def video():
+        file = assets / 'greeting.mp4'
+        if not file.is_file():
+            abort(404)
+        return send_file(file, mimetype='video/mp4', conditional=True)
+
+    @app.post('/api/login')
+    def login():
+        code = text_value(payload(), 'code', 8, True)
+        with connect(path, True) as db:
+            token = pair(db, code)
+        if not token:
+            abort(401, '연결 번호가 맞지 않거나 만료됐어요. 새 번호를 발급해 주세요.')
+        response = jsonify(ok=True)
+        response.set_cookie(cookie, token, max_age=SESSION_SECONDS, httponly=True,
+                            secure=secure, samesite='Strict', path='/')
+        return response
+
+    @app.post('/api/logout')
+    def logout():
+        with connect(path, True) as db:
+            db.execute('DELETE FROM sessions WHERE token=?', (digest(request.cookies[cookie]),))
+        response = jsonify(ok=True)
+        response.delete_cookie(cookie, secure=secure, samesite='Strict', httponly=True, path='/')
+        return response
+
+    @app.post('/api/pair')
+    def link():
+        with connect(path, True) as db:
+            return jsonify(code=issue_pairing(db))
+
+    @app.get('/api/state')
+    def state():
+        with connect(path) as db:
+            data = {key: get(db, key) for key in PUBLIC_KEYS}
+            data['ble'] = time.time() - int(data.pop('ble_seen')) < 16
+            data['server'] = status(path.parent)
+            data.update(phone=bool(get(db, 'phone_hash')), video=(assets/'greeting.mp4').is_file(),
+                        tls=secure, memories=cards(db))
+            data['devices'] = db.execute('SELECT COUNT(*) FROM sessions WHERE expires>?',
+                                         (int(time.time()),)).fetchone()[0]
+            return jsonify(data)
+
+    @app.post('/api/name')
+    def name():
+        nickname = text_value(payload(), 'name', 12, True)
+        with connect(path, True) as db:
+            put(db, name=nickname)
+        return jsonify(ok=True)
+
+    @app.post('/api/presence')
+    def checkin():
+        state = payload().get('state')
+        if state not in ('home', 'away'):
+            abort(400)
+        with connect(path, True) as db:
+            return jsonify(changed=presence(db, state, 'dashboard'))
+
+    @app.route('/api/phone-token', methods=['POST', 'DELETE'])
+    def phone_token():
+        token = secrets.token_urlsafe(32) if request.method == 'POST' else ''
+        with connect(path, True) as db:
+            put(db, phone_hash=digest(token) if token else '')
+        return jsonify(token=token)
+
+    @app.post('/api/phone/<action>')
+    def phone(action):
+        # Phone automation sends only an arrival/departure. It cannot read memories.
+        header = request.headers.get('Authorization', '')
+        if not header.startswith('Bearer ') or action not in ('home','away'):
+            abort(403)
+        with connect(path, True) as db:
+            if not secrets.compare_digest(get(db, 'phone_hash'), digest(header[7:])):
+                abort(403)
+            presence(db, action, 'phone')
+        return Response(status=204)
+
+    @app.post('/api/recall')
+    def chat():
+        data = payload()
+        prompt = text_value(data, 'query', 120)
+        memory = data.get('id', 0)
+        if type(memory) is not int or memory < 0:
+            abort(400)
+        with connect(path, True) as db:
+            reply = recall(db, prompt, memory)
+            if reply['id']:
+                put(db, highlight=reply['id'], message=reply['reply'])
+        return jsonify(reply)
+
+    @app.post('/api/memories')
+    def add():
+        title = text_value(request.form, 'title', 56, True)
+        note = text_value(request.form, 'note', 480)
+        day = text_value(request.form, 'day', 10) or date.today().isoformat()
+        try:
+            day = date.fromisoformat(day).isoformat()
+        except ValueError:
+            abort(400, '날짜를 다시 확인해 주세요.')
+        photo, thumb = image_bytes(request.files.get('photo'))
+        if not (note or photo):
+            abort(400, '메모를 쓰거나 사진을 올려 주세요.')
+        with connect(path, True) as db:
+            if db.execute('SELECT COUNT(*) FROM memories').fetchone()[0] >= MAX_MEMORIES:
+                abort(409, '추억을 250개까지 보관할 수 있어요.')
+            cur = db.execute('INSERT INTO memories(title,note,day,photo,thumb) VALUES(?,?,?,?,?)',
+                             (title, note, day, photo, thumb))
+            return jsonify(id=cur.lastrowid), 201
+
+    @app.get('/api/memories/<int:number>/photo')
+    def photo(number):
+        column = 'thumb' if request.args.get('size') == 'small' else 'photo'
+        with connect(path) as db:
+            row = db.execute(f'SELECT {column} FROM memories WHERE id=?', (number,)).fetchone()
+            if not row or not row[0]:
+                abort(404)
+            return Response(row[0], mimetype='image/jpeg')
+
+    @app.delete('/api/memories/<int:number>')
+    def delete(number):
+        with connect(path, True) as db:
+            if not db.execute('DELETE FROM memories WHERE id=?', (number,)).rowcount:
+                abort(404)
+            if get(db, 'highlight') == str(number):
+                put(db, message='', highlight=0)
+        return jsonify(ok=True)
+    return app
+
+
+def run():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', nargs='?', choices=('serve', 'pair', 'reset'), default='serve')
+    parser.add_argument('--host', default='127.0.0.1')
+    parser.add_argument('--port', type=int, default=8765)
+    parser.add_argument('--cert', type=Path)
+    parser.add_argument('--key', type=Path)
+    args = parser.parse_args()
+    os.umask(0o077)
+    path = init()
+    if args.action == 'reset':
+        with connect(path, True) as db:
+            db.execute('DELETE FROM sessions')
+            put(db, phone_hash='', pair_hash='', pair_until=0)
+        print('모든 기기 연결과 휴대폰 자동화 키를 해제했습니다. 추억은 그대로 유지됩니다.')
+        return
+    if args.action == 'pair':
+        with connect(path, True) as db:
+            print('새 기기 연결 번호 (10분, 한 번만 사용 가능)', issue_pairing(db))
+        return
+    try:
+        address = ipaddress.IPv4Address(args.host)
+    except ValueError:
+        parser.error('Use a loopback or private IPv4 address.')
+    private = any(address in ipaddress.ip_network(n) for n in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16'))
+    if not (address.is_loopback or private) or not 1024 <= args.port <= 65535:
+        parser.error('Choose a specific loopback or private IPv4 address and a port from 1024 to 65535.')
+    if private and not (args.cert and args.key) or bool(args.cert) != bool(args.key):
+        parser.error('LAN requires --cert and --key. Use loopback for local development.')
+    scheme = 'https' if args.cert else 'http'
+    origin = f'{scheme}://{address}:{args.port}'
+    os.environ['MALTESE_ORIGIN'] = origin
+    print(f'접속 주소 {origin}\n새 연결 번호는 다른 터미널에서 python server.py pair 로 발급하세요.', flush=True)
+    cmd = [sys.executable, '-m', 'gunicorn', '--chdir', str(HERE), '--bind', f'{address}:{args.port}',
+           '--no-control-socket', '--workers', '1', '--threads', '4', '--limit-request-field_size', '8190',
+           '--forwarded-allow-ips', '']
+    if args.cert:
+        cmd.extend(['--certfile', str(args.cert.resolve()), '--keyfile', str(args.key.resolve())])
+    os.execv(sys.executable, cmd + ['server:create_app()'])
+
+
+if __name__ == '__main__':
+    run()

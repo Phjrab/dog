@@ -1,0 +1,20 @@
+{
+  "profiles": [
+    "maltese",
+    "wide-x104"
+  ],
+  "c1_shoe_bolt_x_mm": [
+    -18.0,
+    14.0
+  ],
+  "source_sha256": {
+    "interfaces.py": "f80fd649a832926e883087a6907ffb9ba984fd07ae163ee40c677fdced51efda",
+    "frame.py": "9b20b801d424c3936f5f8c984d50a05098e97c7863e9f44db9186fc1f94688a5",
+    "regenerate.py": "260d5f648271377458dfadf2224f404ce49755caf04be691f668fe5550e44422",
+    "mounts.py": "d1fafe9d5953565de85b85a4c4f4663d15ce6b1be752cf47c7d3e10c0cda8c2a",
+    "pads.py": "03713f5785419ce8b61bbc2190243e8dab34665e80b838ac4a7936f82ca125dc"
+  },
+  "adapter_count": 20,
+  "rays": 3380,
+  "pair_checks": 1744
+}

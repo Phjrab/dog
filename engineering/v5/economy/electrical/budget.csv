@@ -1,0 +1,7 @@
+profile,jetson_W,aux5_A,rail_V,pitch_A,roll_A,yaw_A,tail_A,sum_servo_A,servo_W,pack_W,nominal_A,check_V,check_A,screen,estimated_h,servo_sum_at_4A,servo_sum_at_5A,rail_screen,charge_assumed_A,adapter_A,adapter_margin_A
+idle,12,0.35,5,0.02,0.02,0.02,0.02,0.08,0.4,14.988,1.041,12,1.249,within_target,2.613,5.784,7.858,thermal_test_needed,1.5,2.296,5.704
+interaction,20,0.4,5,0.5,0.35,0.35,0.3,1.5,7.5,31.829,2.21,12,2.652,within_target,1.231,4.294,6.368,thermal_test_needed,1.5,3.182,4.818
+greeting_peak,20,0.4,5,0.95,0.8,0.75,0.7,3.2,16.0,41.667,2.894,12,3.472,within_target,,4.294,6.368,thermal_test_needed,1.5,3.7,4.3
+jetson_heavy_peak,25,0.4,5,0.95,0.8,0.75,0.7,3.2,16.0,46.875,3.255,12,3.906,within_target,,3.394,5.468,thermal_test_needed,1.5,3.974,4.026
+pitch_fault_assumed,20,0.4,5,2,0.35,0.35,0.3,3.0,15.0,40.509,2.813,12,3.376,within_target,,4.294,6.368,thermal_test_needed,1.5,3.639,4.361
+all_fault_assumed,20,0.4,5,2,2,2,2,8,40,69.444,4.823,12,5.787,over_5A,,4.294,6.368,thermal_test_needed,1.5,5.162,2.838

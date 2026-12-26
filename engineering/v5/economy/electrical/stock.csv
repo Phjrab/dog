@@ -1,0 +1,2 @@
+checked_KST,model,manufacturer,supplier,supplier_sku,goods_seq,goods_status,stock_search,buy_button,unit_krw_before_vat,unit_krw_vat_included,qty,subtotal_krw_vat_included,mean_prep_display,product_url,search_url,search_feed
+2026-12-26T20:59:48+09:00,MG92B,TowerPro,Adafruit,2307,15819780,normal,99,바로구매,24500,26950,4,107800,[해외] 2주일,https://www.devicemart.co.kr/goods/view?no=15819780,https://www.devicemart.co.kr/goods/search?search_text=MG92B&q=MG92B&stock=Y,https://www.devicemart.co.kr/goods/search_sse_stream?search_text=MG92B&q=MG92B&stock=Y

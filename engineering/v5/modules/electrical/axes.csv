@@ -1,0 +1,5 @@
+role,logical_no,link,protocol,baud,model_no,dxl_id
+pitch,2,head,2.0,57600,1160,1
+roll,3,head,2.0,57600,1160,2
+yaw,4,yaw,2.0,57600,1200,4
+tail,6,tail,2.0,57600,1200,6

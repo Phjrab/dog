@@ -1,6 +1,24 @@
 # 양모펠트 말티즈 로봇
 실물 크기의 앉은 자세 양모펠트 반려견 로봇. 목 3축 · 꼬리 1축과 카메라 및 터치 입력을 고려한 시제품 검토 자료입니다.
 
+## V5 · MG92B와 Jetson Orin Nano
+
+**첫 B형 시제품은 배터리를 아래로 내리고 Jetson 받침을 7 mm 높인 E1-B′를 권합니다.** 목 피벗과 외형을 유지하면서 팬 위를 비웠습니다. 출력 가능한 등판과 흡기 덕트 한 개, 좌우 배기 덕트 두 개를 추가했습니다. 풍향과 열 성능은 실물로 확인해야 합니다.
+
+[저가형 E1 설계와 조립 STEP](engineering/v5/economy/README.ko.md) · [B와 B′ 단면 비교](engineering/v5/layout/README.ko.md) · [Jetson 원본 적용과 덕트 3MF](engineering/v5/thermal/README.ko.md) · [B0520 얼굴 옵션](engineering/v5/optics/README.ko.md) · [개발 방식과 자료 조사](docs/modeling/README.ko.md)
+
+![Jetson 흡배기 설계](engineering/v5/thermal/view/airflow.png)
+
+## V5 교체형 시제품
+
+[설계 비교와 사용법](engineering/v5/README.ko.md) · [모듈별 CAD](engineering/v5/modules/README.ko.md) · [외장 3MF](engineering/v5/shell/README.ko.md) · [동작 영상](engineering/v5/outputs/greeting.mp4) · [관리 화면](engineering/v5/software/README.ko.md)
+
+저장소를 내려받은 후 [review.html](engineering/v5/review.html)을 브라우저에서 열면 각 설계의 단면과 움직임을 함께 볼 수 있습니다. 실물 제작 전 검토용이며 기어·전원 보호·열과 조립 공차 시험이 남아 있습니다.
+
+![머리, 몸통, 꼬리 공통 모듈](engineering/v5/modules/view/exploded.png)
+
+## 이전 자료
+
 - [V3 설계 보고서](artifacts/v3/Felt-Maltese-V3-Final-Report-KO.pdf) · [부품별 치수 도면집](artifacts/v3/Felt-Maltese-V3-Part-Drawings-KO.pdf)
 - [V3 CAD·검증, 보드/꼬리 렌더 및 영상](artifacts/v3/) · [V0](artifacts/v0/) · [V1](artifacts/v1/) · [V2](artifacts/v2/)
 - [기존 V3 VM 재검증](artifacts/v3/Felt-Maltese-V3-VM-Recheck.zip)

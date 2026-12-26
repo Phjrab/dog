@@ -1,0 +1,14 @@
+layout,member,contacting_parts
+BP,L_pack_riser,Pack_basket|Orin_cradle_M1
+BP,R_pack_riser,Pack_basket|Orin_cradle_M1
+BP,L_power_rail,Power_card_mount|PMM_mount|Orin_cradle_M1
+BP,R_power_rail,Power_card_mount|PMM_mount|Orin_cradle_M1
+BP,Spine_shim_BP,Central_spine|Orin_cradle_M1
+BP,L_pad_spacer_front,Orin_cradle_M1
+BP,L_pad_spacer_rear,Orin_cradle_M1
+BP,R_pad_spacer_front,Orin_cradle_M1
+BP,R_pad_spacer_rear,Orin_cradle_M1
+THIN16,L_pack_riser,Pack_basket|Orin_cradle_M1
+THIN16,R_pack_riser,Pack_basket|Orin_cradle_M1
+THIN16,L_power_rail,Power_card_mount|PMM_mount|Orin_cradle_M1
+THIN16,R_power_rail,Power_card_mount|PMM_mount|Orin_cradle_M1

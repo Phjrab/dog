@@ -1,0 +1,10 @@
+block,function,xmin_mm,ymin_mm,xmax_mm,ymax_mm,width_mm,depth_mm
+J1/J2,SYS I/O,-35,-9,-23,9,12,18
+P1,eFuse,-22,-16,-11,0,11,16
+M1,SMBus,-22,1,-11,16,11,15
+U1,12V BUCK-BOOST,-10,-2,17,16,27,18
+U2,5V BUCK,-10,-16,10,-3,20,13
+M2,MCU / TTL,11,-16,26,-3,15,13
+P2,CUT,18,-2,26,16,8,18
+J3,12V,27,0.5,35,9,8,8.5
+J4,5V,27,-9,35,-0.5,8,8.5

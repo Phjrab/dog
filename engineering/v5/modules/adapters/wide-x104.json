@@ -1,0 +1,8 @@
+{
+  "id": "wide-x104",
+  "parts": {
+    "head": {"x_scale": 1.04},
+    "body": {"x_scale": 1.04},
+    "tail": {"x_scale": 1.04}
+  }
+}

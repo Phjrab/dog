@@ -1,0 +1,133 @@
+{
+  "sha256": "02dafef626d5ac6ee029d1ead431d6096c27c7c51fef6b49d5189e1765fb9d2f",
+  "units": "mm",
+  "coordinates": "OEM XYZ",
+  "deflection_mm": 0.045,
+  "angle_rad": 0.3,
+  "step_xyz_min_max": [
+    -5.5,
+    -18.8769,
+    -4.9,
+    97.5,
+    72.0,
+    29.866
+  ],
+  "measurements": {
+    "cooler": {
+      "solid": 269,
+      "xyz_min_max": [
+        15.1,
+        22.51,
+        11.866,
+        72.9,
+        61.51,
+        29.866
+      ]
+    },
+    "fan_support": {
+      "solid": 273,
+      "xyz_min_max": [
+        29.7386,
+        29.4948,
+        15.866,
+        60.5944,
+        59.1203,
+        26.366
+      ]
+    },
+    "rotor": {
+      "solid": 274,
+      "xyz_min_max": [
+        26.7885,
+        24.7247,
+        21.116,
+        61.3,
+        59.31,
+        29.366
+      ]
+    },
+    "pcb": {
+      "solid": 275,
+      "xyz_min_max": [
+        -4.0,
+        -17.0,
+        0.0,
+        96.0,
+        62.0,
+        1.57
+      ]
+    },
+    "bottom_guard": {
+      "solid": 1267,
+      "xyz_min_max": [
+        -5.5,
+        -18.5,
+        -4.9,
+        97.5,
+        72.0,
+        1.6
+      ]
+    },
+    "intake_xyz_diameter": [
+      44.0,
+      42.01,
+      29.866,
+      37.0
+    ],
+    "side_windows": [
+      {
+        "x": 15.1,
+        "y_min_max": [
+          23.71,
+          60.31
+        ],
+        "z_min_max": [
+          15.866,
+          28.066
+        ],
+        "count": 8,
+        "pitch_y": 4.7,
+        "slot_width": 3.7,
+        "area_mm2": 360.5019
+      },
+      {
+        "x": 72.9,
+        "y_min_max": [
+          23.71,
+          60.31
+        ],
+        "z_min_max": [
+          15.866,
+          28.066
+        ],
+        "count": 8,
+        "pitch_y": 4.7,
+        "slot_width": 3.7,
+        "area_mm2": 360.5019
+      }
+    ],
+    "pcb_top_z": 1.57
+  },
+  "face_color_source": {
+    "fallback": 2745,
+    "solid": 30181,
+    "face": 22524
+  },
+  "omitted_non_solid_faces": 2266,
+  "mesh": {
+    "solids": 1393,
+    "vertices": 845545,
+    "triangles": 786258,
+    "zero_area_triangles": 47,
+    "all_positive_signed_volumes": true,
+    "colors": 51,
+    "xyz_min_max": [
+      -5.5,
+      -18.75,
+      -4.9,
+      97.5,
+      72.0,
+      29.866
+    ]
+  }
+}

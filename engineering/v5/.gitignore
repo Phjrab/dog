@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+*.blend[0-9]*
+.DS_Store
+*.sqlite*
+*.pem
+*.key
+# Keep local vendor caches and full-resolution Jetson assemblies private.
+*.npz
+P3766*.stp
+Maltese-E1-Orin.blend

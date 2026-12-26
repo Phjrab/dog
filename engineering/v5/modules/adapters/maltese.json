@@ -1,0 +1,8 @@
+{
+  "id": "maltese",
+  "parts": {
+    "head": {"x_scale": 1.0},
+    "body": {"x_scale": 1.0},
+    "tail": {"x_scale": 1.0}
+  }
+}

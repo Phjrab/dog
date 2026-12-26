@@ -1,0 +1,13 @@
+cover,window,assumed_pupil_recess_mm,rays,blocked,unobstructed_percent,centre_blocked,mount_clearance_mm
+print,original,0,3185,1710,46.31,0,0.2485
+print,original,1,3185,1929,39.43,0,0.2485
+print,original,2,3185,2102,34.0,0,0.2485
+print,flared,0,3185,0,100.0,0,0.2485
+print,flared,1,3185,0,100.0,0,0.2485
+print,flared,2,3185,0,100.0,0,0.2485
+felt,original,0,3185,204,93.59,0,0.2432
+felt,original,1,3185,262,91.77,0,0.2432
+felt,original,2,3185,325,89.8,0,0.2432
+felt,flared,0,3185,0,100.0,0,0.2432
+felt,flared,1,3185,0,100.0,0,0.2432
+felt,flared,2,3185,0,100.0,0,0.2432

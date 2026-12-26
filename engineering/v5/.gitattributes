@@ -1,0 +1,5 @@
+# Preserve generated CAD interchange files and avoid enormous line-by-line diffs.
+*.step binary
+*.dxf binary
+# Python csv.writer emits CRLF records on every supported platform.
+*.csv -text whitespace=cr-at-eol

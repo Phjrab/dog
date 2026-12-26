@@ -1,0 +1,135 @@
+{
+  "A": {
+    "parts": 29,
+    "structural_parts": 14,
+    "frame_span_mm": [
+      111.0,
+      182.0,
+      209.0
+    ],
+    "frame_cm3": 84.759,
+    "fixed_core_span_mm": [
+      111.0,
+      168.0,
+      132.0
+    ],
+    "outside_V3_body_mm3": {
+      "Orin_Nano_P3766": 0.0,
+      "RRC2054": 0.0,
+      "PMM20_allowance": 0.0,
+      "PDB_allowance": 0.0,
+      "XL330_Yaw": 0.0,
+      "XL330_Tail": 0.0,
+      "Yaw_race": 0.0,
+      "Yaw_saddle": 0.0,
+      "Orin_cradle": 0.0,
+      "Pack_basket": 0.0,
+      "L_truss": 0.0,
+      "R_truss": 0.0,
+      "L_rear_post": 0.0,
+      "R_rear_post": 0.0,
+      "Power_card_mount": 0.0,
+      "PMM_mount": 0.0,
+      "L_power_rail": 0.0,
+      "R_power_rail": 0.0,
+      "Tail_cleat": 0.0
+    },
+    "min_stack_above_board_mm": 11.734,
+    "internal": {
+      "min_gap_mm": 0.0,
+      "near_pair": [
+        "2XC430_PitchRoll",
+        "Pitch_fork"
+      ],
+      "pose": "head_1",
+      "max_overlap_mm3": 0.0,
+      "colliding_pairs": 0
+    },
+    "print": {
+      "min_gap_mm": 0.6934,
+      "near_pair": [
+        "Eye_camera",
+        "head"
+      ],
+      "pose": "head_1",
+      "max_overlap_mm3": 0.0,
+      "colliding_pairs": 0
+    },
+    "felt": {
+      "min_gap_mm": 0.66106,
+      "near_pair": [
+        "Eye_camera",
+        "head"
+      ],
+      "pose": "head_1",
+      "max_overlap_mm3": 0.0,
+      "colliding_pairs": 0
+    }
+  },
+  "B": {
+    "parts": 28,
+    "structural_parts": 13,
+    "frame_span_mm": [
+      113.0,
+      182.0,
+      213.0
+    ],
+    "frame_cm3": 98.288,
+    "fixed_core_span_mm": [
+      113.0,
+      168.0,
+      136.0
+    ],
+    "outside_V3_body_mm3": {
+      "Orin_Nano_P3766": 0.0,
+      "RRC2054": 0.0,
+      "PMM20_allowance": 0.0,
+      "PDB_allowance": 0.0,
+      "XL330_Yaw": 0.0,
+      "XL330_Tail": 0.0,
+      "Yaw_race": 0.0,
+      "Yaw_saddle": 0.0,
+      "Orin_cradle": 0.0,
+      "Pack_basket": 0.0,
+      "Central_spine": 0.0,
+      "L_pack_riser": 0.0,
+      "R_pack_riser": 0.0,
+      "Power_card_mount": 0.0,
+      "PMM_mount": 0.0,
+      "L_power_rail": 0.0,
+      "R_power_rail": 0.0,
+      "Tail_cleat": 0.0
+    },
+    "min_stack_above_board_mm": 10.734,
+    "internal": {
+      "min_gap_mm": 0.0,
+      "near_pair": [
+        "2XC430_PitchRoll",
+        "Pitch_fork"
+      ],
+      "pose": "head_1",
+      "max_overlap_mm3": 0.0,
+      "colliding_pairs": 0
+    },
+    "print": {
+      "min_gap_mm": 0.6934,
+      "near_pair": [
+        "Eye_camera",
+        "head"
+      ],
+      "pose": "head_1",
+      "max_overlap_mm3": 0.0,
+      "colliding_pairs": 0
+    },
+    "felt": {
+      "min_gap_mm": 0.66106,
+      "near_pair": [
+        "Eye_camera",
+        "head"
+      ],
+      "pose": "head_1",
+      "max_overlap_mm3": 0.0,
+      "colliding_pairs": 0
+    }
+  }
+}

@@ -1,0 +1,5 @@
+module,role,logical_no,channel,key,model,supply,return,signal_v,frequency_hz,reference_us,enabled_on_boot
+H1,pitch,2,PWM0,E1-HP,MG92B,SERVO_5V,SYS_GND,5,50,1500,no
+H1,roll,3,PWM1,E1-HR,MG92B,SERVO_5V,SYS_GND,5,50,1500,no
+C1,yaw,4,PWM2,E1-CY,MG92B,SERVO_5V,SYS_GND,5,50,1500,no
+T1,tail,6,PWM3,E1-TT,MG92B,SERVO_5V,SYS_GND,5,50,1500,no

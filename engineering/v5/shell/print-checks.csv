@@ -1,0 +1,11 @@
+variant,file,verified_meshes,lib3mf_strict_warnings,x_mm,y_mm,z_mm
+print,01-face.3mf,4,0,174.734,116.318,79.846
+print,02-crown.3mf,2,0,178.087,116.936,73.803
+print,03-chest.3mf,1,0,215.047,182.74,120.041
+print,04-back.3mf,1,0,216.617,192.562,125.738
+print,05-tail.3mf,2,0,91.259,107.913,53.55
+felt,01-face.3mf,1,0,169.395,111.234,77.332
+felt,02-crown.3mf,1,0,173.094,111.926,71.314
+felt,03-chest.3mf,1,0,210.034,179.096,117.531
+felt,04-back.3mf,1,0,211.615,188.457,123.229
+felt,05-tail.3mf,1,0,86.259,102.924,51.062

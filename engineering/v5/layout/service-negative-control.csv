@@ -1,0 +1,9 @@
+layout,withdrawal,obstacle_while_tail_on,gap_cap10_mm,overlap_mm3
+BP,pack,print-tail,0.0,330.5905543
+BP,pack,print-tail-mount,10.0,0.0
+BP,pack,felt-tail,0.0,201.5616472
+BP,pack,felt-tail-mount,10.0,0.0
+THIN16,pack,print-tail,0.0,115.0303638
+THIN16,pack,print-tail-mount,10.0,0.0
+THIN16,pack,felt-tail,0.0,32.8558345
+THIN16,pack,felt-tail-mount,10.0,0.0

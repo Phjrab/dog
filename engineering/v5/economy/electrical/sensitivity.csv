@@ -1,0 +1,16 @@
+profile,jetson_W,aux5_A,rail_V,pitch_A,roll_A,yaw_A,tail_A,sum_servo_A,servo_W,pack_W,nominal_A,check_V,check_A,screen,estimated_h,servo_sum_at_4A,servo_sum_at_5A,rail_screen,charge_assumed_A,adapter_A,adapter_margin_A
+four_axis_hypothesis,20,0.4,5,1,1,1,1,4,20,46.296,3.215,12,3.858,within_target,,4.294,6.368,thermal_test_needed,1.5,3.944,4.056
+four_axis_hypothesis,20,0.4,5,1.5,1.5,1.5,1.5,6.0,30.0,57.87,4.019,12,4.823,over_4A_target,,4.294,6.368,thermal_test_needed,1.5,4.553,3.447
+four_axis_hypothesis,20,0.4,5,2,2,2,2,8,40,69.444,4.823,12,5.787,over_5A,,4.294,6.368,thermal_test_needed,1.5,5.162,2.838
+four_axis_hypothesis,20,0.4,5,2.5,2.5,2.5,2.5,10.0,50.0,81.019,5.626,12,6.752,over_5A,,4.294,6.368,at_or_over_10A_IC,1.5,5.771,2.229
+four_axis_hypothesis,20,0.4,5,3,3,3,3,12,60,92.593,6.43,12,7.716,over_5A,,4.294,6.368,at_or_over_10A_IC,1.5,6.38,1.62
+four_axis_hypothesis,20,0.4,5.25,1,1,1,1,4,21.0,47.454,3.295,12,3.954,within_target,,4.09,6.065,thermal_test_needed,1.5,4.005,3.995
+four_axis_hypothesis,20,0.4,5.25,1.5,1.5,1.5,1.5,6.0,31.5,59.606,4.139,12,4.967,over_4A_target,,4.09,6.065,thermal_test_needed,1.5,4.644,3.356
+four_axis_hypothesis,20,0.4,5.25,2,2,2,2,8,42.0,71.759,4.983,12,5.98,over_5A,,4.09,6.065,thermal_test_needed,1.5,5.284,2.716
+four_axis_hypothesis,20,0.4,5.25,2.5,2.5,2.5,2.5,10.0,52.5,83.912,5.827,12,6.993,over_5A,,4.09,6.065,at_or_over_10A_IC,1.5,5.924,2.076
+four_axis_hypothesis,20,0.4,5.25,3,3,3,3,12,63.0,96.065,6.671,12,8.005,over_5A,,4.09,6.065,at_or_over_10A_IC,1.5,6.563,1.437
+four_axis_hypothesis,20,0.4,6,1,1,1,1,4,24,50.926,3.537,12,4.244,over_4A_target,,3.579,5.307,thermal_test_needed,1.5,4.187,3.813
+four_axis_hypothesis,20,0.4,6,1.5,1.5,1.5,1.5,6.0,36.0,64.815,4.501,12,5.401,over_5A,,3.579,5.307,thermal_test_needed,1.5,4.918,3.082
+four_axis_hypothesis,20,0.4,6,2,2,2,2,8,48,78.704,5.466,12,6.559,over_5A,,3.579,5.307,thermal_test_needed,1.5,5.649,2.351
+four_axis_hypothesis,20,0.4,6,2.5,2.5,2.5,2.5,10.0,60.0,92.593,6.43,12,7.716,over_5A,,3.579,5.307,at_or_over_10A_IC,1.5,6.38,1.62
+four_axis_hypothesis,20,0.4,6,3,3,3,3,12,72,106.481,7.395,12,8.873,over_5A,,3.579,5.307,at_or_over_10A_IC,1.5,7.111,0.889

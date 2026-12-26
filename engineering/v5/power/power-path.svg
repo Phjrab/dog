@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="768" viewBox="0 0 1400 768" role="img" aria-labelledby="title desc">
+<title id="title">말티즈 V5 전원 경로 설계</title><desc id="desc">외부 어댑터와 배터리 팩을 PMM20-NC로 전환하고 전압이 다른 Jetson, 목, 꼬리와 보조 장치에 독립 분배한다.</desc>
+<defs>
+<style>
+text{font-family:"Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#14363c}
+.k{font-size:15px;font-weight:700;letter-spacing:1.8px;fill:#2c7269}
+.h{font-size:32px;font-weight:800;letter-spacing:-1px}
+.t{font-size:22px;font-weight:700;letter-spacing:-.3px}
+.b{font-size:17px;font-weight:500;fill:#3d5758}
+.s{font-size:15px;fill:#53706c}
+.chip{fill:#fff;stroke:#cddbd8;stroke-width:1.4}
+.path{stroke:#167265;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow)}
+.bus{stroke:#167265;stroke-width:3;fill:none}
+</style>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#167265"/></marker>
+<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.1" fill="#dae6e2"/></pattern>
+</defs>
+<path fill="#f5f8f6" d="M0 0h1400v768H0z"/>
+<text x="46" y="46" class="k">MALTESE V5    /    POWER</text>
+<text x="44" y="96" class="h">외부 전원과 배터리에서 구동부까지</text>
+<text x="1354" y="94" text-anchor="end" class="s">전기 설계 검토용  ·  점선 영역은 제작 검토 중인 분배 PCB</text>
+<rect x="608" y="144" width="456" height="433" rx="22" fill="url(#grid)" stroke="#89ada3" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text x="631" y="175" class="k">DISTRIBUTION   /   72 × 36 mm</text>
+<g class="chip">
+<rect x="44" y="187" width="243" height="146" rx="17"/>
+<rect x="44" y="390" width="243" height="146" rx="17"/>
+<rect x="638" y="297" width="150" height="130" rx="16"/>
+<rect x="853" y="198" width="184" height="88" rx="15"/>
+<rect x="853" y="318" width="184" height="88" rx="15"/>
+<rect x="853" y="438" width="184" height="88" rx="15"/>
+</g>
+<rect x="342" y="220" width="228" height="284" rx="20" fill="#153f42"/>
+<rect x="1102" y="181" width="252" height="121" rx="17" fill="#e0eee8"/>
+<rect x="1102" y="315" width="252" height="98" rx="17" fill="#e0eee8"/>
+<rect x="1102" y="426" width="252" height="117" rx="17" fill="#e0eee8"/>
+<path class="path" d="M287 260H342"/>
+<path class="path" d="M288 463H342" marker-start="url(#arrow)"/>
+<path class="path" d="M570 362H638"/>
+<path class="bus" d="M788 362H820M820 242V482"/>
+<circle cx="820" cy="362" r="5" fill="#167265"/>
+<path class="path" d="M820 242H853"/><path class="path" d="M820 362H853"/><path class="path" d="M820 482H853"/>
+<path class="path" d="M1037 242H1102"/><path class="path" d="M1037 362H1102"/><path class="path" d="M1037 482H1102"/>
+<g>
+<text class="k" x="66" y="217">01   /   DC IN</text>
+<text class="t" x="66" y="255">외부 19 V 어댑터</text>
+<text class="b" x="66" y="284">160 W 이상 후보</text>
+<text class="s" x="66" y="309">8 A 설정 및 커넥터 검증</text>
+<text class="k" x="66" y="420">02   /   BATTERY</text>
+<text class="t" x="66" y="458">RRC2054  ·  4S1P</text>
+<text class="b" x="66" y="487">14.4 V  ·  48.96 Wh 이상</text>
+<text class="s" x="66" y="512">방전 최대 5 A   /   SMBus</text>
+</g>
+<g text-anchor="middle">
+<text x="456" y="265" class="k" style="fill:#b1ded2">POWER PATH</text>
+<text x="456" y="307" class="t" style="fill:white">RRC-PMM20-NC</text>
+<text x="456" y="338" class="b" style="fill:white">자동 전환 및 충전</text>
+<path stroke="#517779" d="M364 362H548"/>
+<text x="456" y="398" class="b" style="fill:#daf0ed">유선 시 입력 전압</text>
+<text x="456" y="425" class="b" style="fill:#daf0ed">배터리 사용 시 팩 전압</text>
+<text x="456" y="474" class="s" style="fill:#d3e5e1">팩 하네스 별도 확보</text>
+<text x="713" y="333" class="t">SYS 보호</text>
+<text x="713" y="365" class="s">과전압 · 역류</text>
+<text x="713" y="391" class="s">전류 감시 · 차단</text>
+<text x="945" y="234" class="t">보호 경로</text>
+<text x="945" y="262" class="s">배럴 잭으로 공급</text>
+<text x="945" y="354" class="t">LM5176</text>
+<text x="945" y="382" class="s">12 V 승강압 회로</text>
+<text x="945" y="474" class="t">LMR51450</text>
+<text x="945" y="502" class="s">5 V 강압 회로</text>
+</g>
+<text x="1123" y="215" class="t">Jetson Orin Nano</text>
+<text x="1123" y="247" class="b">P3766  ·  DC 9–20 V</text>
+<text x="1123" y="274" class="s">입력 20 W 예산 가정</text>
+<text x="1123" y="353" class="t">목 피치 · 롤</text>
+<text x="1123" y="385" class="b">2XC430-W250-T  ·  2축</text>
+<text x="1123" y="460" class="t">목 요 · 꼬리</text>
+<text x="1123" y="491" class="b">XL330-M288-T  ×  2</text>
+<text x="1123" y="517" class="s">보조 회로 분기 및 개별 보호</text>
+<text x="836" y="558" text-anchor="middle" class="s">12 V와 5 V는 전원 및 TTL 포트를 구분</text>
+<rect x="44" y="610" width="1310" height="114" rx="18" fill="#f7e8d9"/>
+<path d="M71 641V693" stroke="#ae5630" stroke-width="5" stroke-linecap="round"/>
+<text x="92" y="656" class="t" style="fill:#76351c">배터리에서 네 축이 동시에 스톨하면 14.4 V 기준 약 5.49 A가 필요해 팩의 5 A 한도를 넘는다.</text>
+<text x="92" y="692" class="b" style="fill:#79482e">배터리 전류 감시와 서보 전원 독립 차단을 먼저 검증한다. 자동 전환 시 Jetson 재부팅 여부와 전압 과도 응답은 실물 시험이 필요하다.</text>
+</svg>

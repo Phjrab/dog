@@ -1,0 +1,13 @@
+frame,shell,duct,solids,near_boxes,closest,gap_after_0.05mm_expansion_mm,overlap_boxes
+BP,print,left,1393,321,269,0.95,0
+BP,print,right,1393,245,269,0.95,0
+BP,print,intake,1393,3,269,1.15,0
+BP,felt,left,1393,321,269,0.95,0
+BP,felt,right,1393,245,269,0.95,0
+BP,felt,intake,1393,3,269,1.15,0
+A,print,left,1393,317,269,0.95,0
+A,print,right,1393,244,269,0.95,0
+A,print,intake,1393,3,269,1.15,0
+A,felt,left,1393,317,269,0.95,0
+A,felt,right,1393,244,269,0.95,0
+A,felt,intake,1393,3,269,1.15,0

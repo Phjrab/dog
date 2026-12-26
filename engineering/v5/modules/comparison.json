@@ -1,0 +1,108 @@
+{
+  "A": {
+    "counts": {
+      "H1": 9,
+      "C1": 28,
+      "T1": 8
+    },
+    "frame_material_cm3": 95.4181,
+    "frame_xyz": [
+      111.0,
+      182.0,
+      209.0
+    ],
+    "fixed_core_xyz": [
+      111.0,
+      168.0,
+      132.0
+    ],
+    "full_neutral_xyz": [
+      111.0,
+      247.7,
+      219.65
+    ],
+    "internal": {
+      "pairs": 990,
+      "max_overlap": 0.0,
+      "nearest": [
+        "DC_elbow",
+        "Orin_Nano_P3766"
+      ],
+      "gap": 0.0,
+      "sample": "head_1"
+    },
+    "print": {
+      "pairs": 135,
+      "max_overlap": 0.0,
+      "nearest": [
+        "Eye_camera",
+        "head"
+      ],
+      "gap": 0.693402,
+      "sample": "head_1"
+    },
+    "felt": {
+      "pairs": 135,
+      "max_overlap": 0.0,
+      "nearest": [
+        "Eye_camera",
+        "head"
+      ],
+      "gap": 0.661063,
+      "sample": "head_1"
+    }
+  },
+  "B": {
+    "counts": {
+      "H1": 9,
+      "C1": 27,
+      "T1": 8
+    },
+    "frame_material_cm3": 109.6442,
+    "frame_xyz": [
+      113.0,
+      182.0,
+      213.0
+    ],
+    "fixed_core_xyz": [
+      113.0,
+      168.0,
+      136.0
+    ],
+    "full_neutral_xyz": [
+      113.0,
+      247.7,
+      223.65
+    ],
+    "internal": {
+      "pairs": 946,
+      "max_overlap": 0.0,
+      "nearest": [
+        "DC_elbow",
+        "Orin_Nano_P3766"
+      ],
+      "gap": 0.0,
+      "sample": "head_1"
+    },
+    "print": {
+      "pairs": 132,
+      "max_overlap": 0.0,
+      "nearest": [
+        "Eye_camera",
+        "head"
+      ],
+      "gap": 0.693402,
+      "sample": "head_1"
+    },
+    "felt": {
+      "pairs": 132,
+      "max_overlap": 0.0,
+      "nearest": [
+        "Eye_camera",
+        "head"
+      ],
+      "gap": 0.661063,
+      "sample": "head_1"
+    }
+  }
+}

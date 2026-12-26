@@ -1,0 +1,11 @@
+adapter,module,old_on_wide_overlap_mm3,refitted_overlap_mm3,old_on_wide_gap_cap6_mm,refitted_gap_cap6_mm
+head,head,0.0,0.0,0.270613,0.250478
+tail,tail,0.0,0.0,0.338099,0.315875
+A-front-L,body,51.289952,0.0,0.0,0.372439
+A-front-R,body,51.319367,0.0,0.0,0.377792
+A-rear-L,body,0.003346,0.0,0.0,0.597494
+A-rear-R,body,0.001972,0.0,0.0,0.60013
+B-front-L,body,51.290187,0.0,0.0,0.357098
+B-front-R,body,51.319574,0.0,0.0,0.364868
+B-rear-L,body,0.003346,0.0,0.0,0.597494
+B-rear-R,body,0.001972,0.0,0.0,0.60013

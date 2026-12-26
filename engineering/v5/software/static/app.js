@@ -1,0 +1,332 @@
+'use strict'
+const $ = s => document.querySelector(s)
+const $$ = s => document.querySelectorAll(s)
+const modal = $('#modal'), video = $('#movie')
+const sign = $('#sign'), app = $('#app')
+let data, shown, toastTimer, revision = 0, activeVideo = false
+const text = (selector, value) => { $(selector).textContent = value }
+const readableDate = day => day.replaceAll('-', '. ')
+const dateLabel = now => now.toLocaleDateString('ko-KR', {month:'long',day:'numeric',weekday:'long'})
+function toast(value) {
+  if(modal.open) {text('#form-error', value);return}
+  text('#toast', value)
+  $('#toast').hidden = false
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => $('#toast').hidden=true, 3700)
+}
+function connected(ok) {
+  $('.online').classList.toggle('offline', !ok)
+  text('#connected', ok ? '로컬 서버 연결됨' : '연결 끊김')
+}
+function clearSession() {
+  data = undefined
+  revision++
+  modal.close()
+  video.pause()
+  video.removeAttribute('src')
+  activeVideo = false
+  video.load()
+  window.speechSynthesis?.cancel()
+  $('#recent').replaceChildren()
+  $('#shelf').replaceChildren()
+  $('#pair-form').reset()
+  $('#ask').reset()
+  $('#search').value = ''
+  text('#pair-error','')
+  sign.hidden = false
+  app.hidden = true
+}
+async function api(url, body, method = body===undefined ? 'GET':'POST') {
+  const options = {method,headers:{'X-Maltese-UI':'1'},cache:'no-store'}
+  if(body instanceof FormData) options.body = body
+  else if(body !== undefined) {
+    options.headers['Content-Type'] = 'application/json'
+    options.body = JSON.stringify(body)
+  }
+  let response
+  try {
+    response = await fetch('/api/'+url, options)
+  } catch {
+    connected(false)
+    if (!data) {clearSession();text('#pair-error','서버 연결을 확인하고 다시 시도해 주세요.')}
+    throw Error('서버에 연결할 수 없어요.')
+  }
+  connected(true)
+  if(response.status===401 && url !== 'login') {clearSession();return null}
+  const json = await response.json()
+  if(!response.ok) throw Error(json.error || '요청을 처리할 수 없어요.')
+  return json
+}
+function on(selector,event,fn) {
+  $(selector).addEventListener(event, async e => {
+    if(event==='submit') e.preventDefault()
+    try {await fn(e)}
+    catch(error) {toast(error.message)}
+  })
+}
+function navigate() {
+  const page = ['today','memories','devices'].includes(location.hash.slice(1)) ? location.hash.slice(1):'today'
+  $$('main>section').forEach(s => s.hidden=s.id!==page)
+  $$('nav a').forEach(a => {
+    if(a.hash==='#'+page) a.setAttribute('aria-current','page')
+    else a.removeAttribute('aria-current')
+  })
+  if(page!=='today') video.pause()
+  window.scrollTo(0,0)
+}
+window.addEventListener('hashchange', navigate)
+function dialog(page,title) {
+  for(const id of ['detail','upload','secret']) $('#'+id).hidden = page!==id
+  text('#modal-title',title)
+  text('#form-error','')
+  modal.showModal()
+}
+on('#close-dialog','click',()=>modal.close())
+on('#modal','close',()=>{
+  if(modal.open)return
+  text('#secret-data','')
+  text('#photo-note','')
+  text('#modal-title','')
+  $('#photo').removeAttribute('src')
+  $('#upload').reset()
+  shown=undefined
+})
+function detail(id) {
+  shown=data.memories.find(m=>m.id===Number(id))
+  if(!shown) return
+  $('#photo').hidden = !shown.photo
+  if(shown.photo) $('#photo').src = '/api/memories/'+shown.id+'/photo'
+  text('#photo-day',readableDate(shown.day))
+  text('#photo-note',shown.note)
+  $('#photo-note').hidden=!shown.note
+  dialog('detail',shown.title)
+}
+function node(tag,value,className) {
+  const el=document.createElement(tag)
+  el.textContent=value
+  if(className)el.className=className
+  return el
+}
+function list(selector, items) {
+  const container=$(selector)
+  container.replaceChildren()
+  if(!items.length){
+    const block=node('div','','empty')
+    const icon=node('span','')
+    icon.innerHTML='<svg><use href="#album"/></svg>'
+    const words=node('div','')
+    const searching=!!data.memories.length
+    words.append(node('strong',searching?'일치하는 추억이 없어요.':'첫 추억을 함께 남겨 봐요.'),
+      node('p',searching?'다른 낱말로 찾아보세요.':'사진이나 메모를 올리면 귀가할 때 함께 추억할 수 있어요.'))
+    block.append(icon,words)
+    container.append(block)
+  }
+  for(const m of items){
+    const b=node('button','','memory')
+    let image
+    if(m.photo) {
+      image=node('img','')
+      image.src='/api/memories/'+m.id+'/photo?size=small'
+      image.alt=''
+      image.loading='lazy'
+    } else {
+      image=node('span','','book')
+      image.innerHTML='<svg><use href="#heart"/></svg>'
+    }
+    const info=node('div','','info')
+    info.append(node('strong',m.title),node('span',m.note || '사진 한 장'),node('small',readableDate(m.day)))
+    b.append(image,info)
+    b.onclick=()=>detail(m.id)
+    container.append(b)
+  }
+}
+function search(){
+  const q=$('#search').value.trim().toLowerCase()
+  list('#shelf',data.memories.filter(m=>(m.title+' '+m.note).toLowerCase().includes(q)))
+}
+on('#search','input',search)
+function reply(message,id){
+  text('#reply-text',message)
+  const m=data.memories.find(m=>m.id===Number(id))
+  $('#open-recall').hidden=!m
+  if(m) {
+    text('#open-recall',m.title+' 보기')
+    $('#open-recall').onclick=()=>detail(m.id)
+  }
+}
+function draw(prev){
+  const first=!prev
+  if(first){
+    sign.hidden=true
+    app.hidden=false
+    navigate()
+  }
+  text('#date',dateLabel(new Date()))
+  $$('.pet').forEach(el=>el.textContent=data.name)
+  if(first||data.name!==prev.name) $('#rename input').value=data.name
+  const isHome=data.presence==='home'
+  text('#at-home',isHome?'함께 있는 중':data.presence==='away'?'외출 중':'귀가 알림')
+  text('#arrive',isHome?'외출할게':'다녀왔어')
+  const who={dashboard:'직접 알림',ble:'BLE 태그',phone:'휴대폰 자동화'}
+  const when=new Date(Number(data.changed)*1000)
+  text('#last-seen',data.source?who[data.source]+' · '+when.toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'첫 인사를 건네 보세요.')
+  if(first||prev.message!==data.message||prev.name!==data.name||prev.highlight!==data.highlight){
+    reply(data.message||('안녕! '+data.name+'입니다. 함께 보낸 날 중에 어떤 순간이 떠오르세요?'),data.highlight)
+  }
+  if(first || JSON.stringify(prev.memories)!==JSON.stringify(data.memories)){
+    text('#count','함께한 순간 '+data.memories.length+'개')
+    list('#recent',data.memories.slice(0,3))
+    search()
+    if(shown&&!data.memories.some(m=>m.id===shown.id)) modal.close()
+  }
+  if(!data.video){
+    $('#play-btn').disabled=true
+    text('#play-btn span','렌더링 준비 중')
+    text('#motion-kind','정적 미리보기')
+  }else if(!activeVideo){
+    activeVideo=true
+    video.src='/api/video'
+    $('#play-btn').disabled=false
+    text('#play-btn span','인사 동작 보기')
+    text('#motion-kind','머리 · 꼬리')
+  }
+  const server=data.server
+  text('#metrics',server.model+' · 저장 여유 '+server.free_gb+' GB · CPU 온도 '+(server.temperature===null?'미수신':server.temperature+' °C'))
+  text('#devices-count',data.devices+'대')
+  text('#session-status',data.tls?'같은 네트워크에 있는 기기의 브라우저에서 이 주소를 열고 연결 번호를 입력하세요.':'이 컴퓨터에서만 접속할 수 있어요. 휴대폰으로 연결하려면 서버에서 가정망 HTTPS를 설정하세요.')
+  text('#ble-line',data.ble?'BLE 태그 수신기가 켜져 있어요.':'BLE 수신기 꺼짐 · 서버에서 태그를 등록해 주세요.')
+  text('#phone-line',data.phone?'휴대폰 자동화 키가 발급되어 있어요.':'휴대폰의 집 도착·출발 자동화에 연결할 수 있어요.')
+  $('#revoke').hidden=!data.phone
+  text('#new-token',data.phone?'새 키 발급':'휴대폰 자동화 연결')
+  if(isHome && !$('#today').hidden && !modal.open && (prev ? prev.presence!=='home' : Date.now()-Number(data.changed)*1000<60000)) play(true)
+}
+async function refresh(){
+  const seq=++revision
+  const next=await api('state')
+  if(!next||seq!==revision)return
+  const prev=data
+  data=next
+  draw(prev)
+}
+async function play(restart=false){
+  if(!data?.video)return
+  if(restart)video.currentTime=0
+  try {await video.play()}
+  catch{toast('아래 재생 버튼으로 인사 동작을 확인해 주세요.')}
+}
+on('#play-btn','click',()=>video.paused?play():video.pause())
+for(const type of ['play','pause','ended'])on('#movie',type,()=>{
+  if(!data?.video)return
+  const idle=video.paused||video.ended
+  $('#play-btn use').setAttribute('href',idle?'#play':'#pause')
+  text('#play-btn span',!idle?'잠시 멈춤':video.ended?'다시 보기':video.currentTime?'이어서 보기':'인사 동작 보기')
+})
+on('#movie','error',()=>{if(activeVideo)toast('영상을 열 수 없어요. 서버의 MP4 파일을 확인해 주세요.')})
+on('#pair-form','submit',async()=>{
+  try{
+    await api('login',{code:$('#pin').value.trim()})
+    $('#pin').value=''
+    await refresh()
+  }catch(error){text('#pair-error',error.message)}
+})
+on('#logout','click',async()=>{
+  await api('logout',{})
+  clearSession()
+})
+on('#arrive','click',async()=>{
+  const state=data.presence==='home'?'away':'home'
+  await api('presence',{state})
+  await refresh()
+})
+on('#rename','submit',async()=>{
+  await api('name',{name:$('#rename input').value.trim()})
+  await refresh()
+  toast('이름을 저장했어요.')
+})
+async function recall(params){
+  const result=await api('recall',params)
+  if(!result)return
+  if(modal.open) modal.close()
+  if(location.hash!=='#today' && $('#today').hidden)location.hash='today'
+  await refresh()
+  if(!data)return
+  reply(result.reply,result.id)
+  if(result.id)play(true)
+}
+on('#ask','submit',async()=>{
+  await recall({query:$('#ask input').value.trim()})
+  $('#ask').reset()
+})
+on('#remember','click',()=>recall({}))
+on('#speak','click',()=>{
+  const speaker=window.speechSynthesis
+  const voice=speaker?.getVoices().find(v=>v.localService && v.lang.startsWith('ko'))
+  if(!voice)return toast('이 기기에 한국어 오프라인 음성을 설치해 주세요.')
+  speaker.cancel()
+  const speech=new SpeechSynthesisUtterance($('#reply-text').textContent)
+  speech.voice=voice
+  speech.lang='ko-KR'
+  speaker.speak(speech)
+})
+window.speechSynthesis?.getVoices()
+$$('[data-add]').forEach(button=>button.onclick=()=>{
+  $('#upload').reset()
+  const now=new Date()
+  $('#upload [name=day]').value=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
+  text('#file-label','사진 한 장 선택')
+  dialog('upload','추억 추가')
+})
+on('#upload [name=photo]','change',e=>text('#file-label',e.target.files[0]?.name||'사진 한 장 선택'))
+on('#upload','submit',async()=>{
+  const form=$('#upload')
+  if(form.photo.files[0]?.size>8*1024*1024)throw Error('사진은 8MB 이하로 골라 주세요.')
+  const button=$('#upload button')
+  button.disabled=true
+  try{
+    const result=await api('memories', new FormData(form))
+    if(!result)return
+    modal.close()
+    $('#search').value=''
+    await refresh()
+    toast('추억을 보관함에 담았어요.')
+  }finally{button.disabled=false}
+})
+on('#retell','click',()=>recall({id:shown.id}))
+on('#erase','click',async()=>{
+  if(!confirm('이 추억과 사진을 보관함에서 삭제할까요?'))return
+  await api('memories/'+shown.id,undefined,'DELETE')
+  modal.close()
+  await refresh()
+  toast('추억을 삭제했어요.')
+})
+function secret(title,note,value,isCode=false) {
+  text('#secret-note',note)
+  text('#secret-data',value)
+  text('#copy','복사하기')
+  $('#secret-data').classList.toggle('code',isCode)
+  dialog('secret',title)
+}
+on('#new-code','click',async()=>{
+  const result=await api('pair',{})
+  if(result)secret('일회용 연결 번호','이 주소를 연 다른 기기에 10분 안에 입력해 주세요. 추억과 설정을 함께 관리하게 돼요.',result.code,true)
+})
+on('#new-token','click',async()=>{
+  if(data.phone&&!confirm('현재 자동화 키를 끊고 새 키를 만들까요?'))return
+  const result=await api('phone-token',{})
+  if(!result)return
+  secret('휴대폰 자동화 키','한 번만 보여 드려요. “집에 도착”과 “집에서 출발” 동작에 각각 다음 POST 주소와 Authorization 헤더를 등록하세요. 연결에는 가정망 HTTPS 주소가 필요해요.',
+    'POST '+location.origin+'/api/phone/home\nPOST '+location.origin+'/api/phone/away\n\nAuthorization: Bearer '+result.token)
+  await refresh()
+})
+on('#copy','click',async()=>{
+  try{await navigator.clipboard.writeText($('#secret-data').textContent);text('#copy','복사 완료')}
+  catch{toast('위 내용을 길게 눌러 복사해 주세요.')}
+})
+on('#revoke','click',async()=>{
+  if(!confirm('휴대폰 자동화 키를 폐기할까요?'))return
+  await api('phone-token',undefined,'DELETE')
+  await refresh()
+})
+refresh().catch(error=>toast(error.message))
+setInterval(()=>{if(data&&!document.hidden)refresh().catch(()=>{})},5000)
+document.addEventListener('visibilitychange',()=>{if(data&&!document.hidden)refresh().catch(()=>{})})

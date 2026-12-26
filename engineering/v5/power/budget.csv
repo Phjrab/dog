@@ -1,0 +1,5 @@
+profile,jetson_W,axes12_A,servos5_A,aux5_A,sys_W,battery_W,at_14V4_A,check_V,check_A,battery_screen,estimated_h,charge_assumed_A,adapter_W,adapter_A,adapter_room_8A,adapter_room_4A,rail5_screen
+idle,12,0.08,0.1,0.35,15.567,16.215,1.126,12,1.351,within_target,2.415,1.5,44.852,2.361,5.639,1.639,thermal_test_needed
+interaction,20,0.5,0.65,0.4,32.5,33.854,2.351,12,2.821,within_target,1.157,1.5,62.491,3.289,4.711,0.711,thermal_test_needed
+greeting_peak,20,1.0,1.2,0.4,42.222,43.981,3.054,12,3.665,within_target,,1.5,72.618,3.822,4.178,0.178,thermal_test_needed
+four_axis_stall_fault,20,2.8,2.94,0.4,75.889,79.051,5.49,12,6.588,over_pack_max,,1.5,107.687,5.668,2.332,-1.668,thermal_test_needed

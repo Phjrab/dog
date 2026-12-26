@@ -1,0 +1,5 @@
+layout,mode,board_top_z,first_inner_face_z,free_height_mm
+BP,print,88.266,124.519919,36.253919
+BP,felt,88.266,122.003532,33.737532
+THIN16,print,81.266,124.519919,43.253919
+THIN16,felt,81.266,122.003532,40.737532

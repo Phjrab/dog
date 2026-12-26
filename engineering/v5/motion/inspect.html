@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>귀가 인사 · 말티즈 동작 검토</title>
+<style>
+:root{color-scheme:light;--ink:#182d2c;--copy:#465c58;--muted:#61736f;--accent:#17675c;--line:#dae3de;--paper:#fffefa;--aqua:#d9ece5}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f1f4ef;font:15px/1.5 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all}
+main{max-width:1240px;margin:0 auto;padding:clamp(20px,4vw,60px) clamp(14px,3.8vw,52px)}
+header,.top,.buttons,.readout,.headrow,.bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:24px;flex-wrap:wrap}
+h1,h2,p{margin:0}
+h1{font-size:clamp(28px,3.4vw,44px);line-height:1.2;letter-spacing:-.055em}
+h2{font-size:18px;letter-spacing:-.03em}
+.suptitle{font-weight:650;color:var(--accent);font-size:14px;letter-spacing:.015em;margin-bottom:5px}
+a,button,select{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+button,select,.csv{background:transparent;border:1px solid var(--line);border-radius:11px;min-height:40px;font-weight:600;padding:7px 12px}
+button:hover,.csv:hover,select:hover{background:#edf4f0}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #68b2a5;outline-offset:2px}
+.csv{display:inline-flex;align-items:center;gap:7px;text-decoration:none;font-size:14px;background:var(--paper)}
+.workspace{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);gap:18px}
+article,aside{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+video{width:100%;aspect-ratio:3/2;display:block;object-fit:cover;background:#213934;cursor:pointer}
+.player{position:relative}
+.top{position:absolute;inset:0 0 auto 0;color:#fff;pointer-events:none;font-size:13px;padding:16px 20px;text-shadow:0 1px 8px #13201d}
+.top span{display:inline-block;border-radius:20px;background:#132d29c4;padding:5px 10px}
+#status{position:absolute;bottom:10%;margin:0 8%;width:84%;text-align:center;border-radius:12px;padding:10px 16px;background:#223a36ee;color:#fff}
+.transport{padding:16px 22px 20px}
+.timeline{display:flex;align-items:center;gap:14px}
+.timeline input{flex:1;min-width:0;width:100%;margin:0;height:26px;accent-color:var(--accent);cursor:pointer}
+.mono{font:500 13px/1.4 ui-monospace,'SFMono-Regular',Consolas,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+#clock{color:var(--copy)}
+.buttons{margin-top:12px;flex-wrap:wrap;gap:8px}
+.control{display:flex;align-items:center;gap:8px}
+.control button{display:grid;place-items:center;min-width:42px;padding:8px}
+button svg,.csv svg{display:block;width:19px;height:19px}
+#toggle{background:var(--accent);border-color:transparent;color:white;min-width:52px}
+#toggle:hover{background:#104e46}
+#rate{padding-inline:8px;font-size:14px}
+aside{padding:20px 24px;display:flex;flex-direction:column}
+.headrow{margin-bottom:6px}
+.headrow span{color:var(--muted);font-size:12px}
+#traces{flex:1;display:grid;grid-template-rows:repeat(4,1fr)}
+.axis{border-top:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;padding:10px 0;gap:5px}
+.axis:first-child{border-top:0}
+.axis strong{font-size:15px}
+.axis small{margin-left:6px;font-size:12px;color:var(--muted)}
+.angle{font-size:19px;color:var(--tone);font-weight:650}
+.axis svg{display:block;width:100%;height:clamp(44px,5vw,66px);cursor:crosshair}
+.axis line,.axis path{vector-effect:non-scaling-stroke}
+.chapters{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
+.chapters button{font-size:13px;flex:auto;font-weight:600;padding:7px 10px}
+.chapters button[aria-pressed=true]{background:var(--aqua);border-color:var(--aqua);color:#154b42}
+.bottom{margin:16px 2px 0;flex-wrap:wrap;font-size:13px;color:var(--copy)}
+.bottom .key{color:var(--muted)}
+@media(min-width:871px) and (max-width:1020px){
+ aside{padding:16px 18px}
+ .axis{padding:7px 0}
+ .axis svg{height:40px}
+ .chapters button{padding-inline:6px}
+}
+@media(max-width:870px){
+ .workspace{grid-template-columns:1fr}
+ main{max-width:720px}
+ #traces{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,1fr);column-gap:22px}
+ .axis:nth-child(2){border-top:none}
+ .bottom .key{display:none}
+}
+@media(max-width:510px){
+ header{margin-bottom:16px}
+ .csv{font-size:13px;padding:6px 9px}
+ .workspace{gap:12px}
+ .transport,aside{padding:12px 14px}
+ .buttons,.control{gap:5px}
+ .mono{font-size:12px}
+ .angle{font-size:16px}
+ .axis small{display:none}
+ .axis strong{font-size:13px}
+ .axis svg{height:52px}
+ .top{font-size:12px;padding:11px}
+ .chapters button{padding-inline:6px}
+ button,select{min-height:44px}
+ .bottom{margin:10px 2px 0}
+ #traces{column-gap:14px}
+}
+@media(max-width:375px){.frame{order:2;margin-left:auto}.control button,#toggle{min-width:39px}#rate{padding-inline:5px}.readout{gap:5px}.angle{font-size:14px}.axis strong{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><p class="suptitle">말티즈 V5 · 동작 검토</p><h1>귀가 인사</h1></div>
+<a class="csv" href="greeting-poses.csv" download><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>각도 CSV</a>
+</header>
+<div class="workspace">
+<article aria-label="3D 렌더 영상">
+<div class="player">
+<video id="video" preload="auto" playsinline muted loop poster="../outputs/greeting-poster.png" src="../outputs/greeting.mp4" aria-label="말티즈가 고개를 기울이고 꼬리를 흔든 뒤 끄덕이는 영상"></video>
+<div class="top"><span id="chapter">고개 기울이기</span><span>24 fps</span></div>
+<p id="status" role="status" hidden></p>
+</div>
+<div class="transport">
+<div class="timeline"><input type="range" min="1" max="168" value="1" step="1" id="seek" aria-label="재생 프레임"><span class="mono" id="clock">0.00 / 7.00 s</span></div>
+<div class="buttons">
+<div class="control">
+<button type="button" id="prev" title="이전 프레임" aria-label="이전 프레임"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h2v16H4zm16 .5v15L8 12z"/></svg></button>
+<button type="button" id="toggle" title="재생" aria-label="재생"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="symbol" d="M6 3v18l15-9z"/></svg></button>
+<button type="button" id="next" title="다음 프레임" aria-label="다음 프레임"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 4h2v16h-2zM4 4.5v15L16 12z"/></svg></button>
+</div>
+<span class="mono frame" id="counter">001 / 168</span>
+<select id="rate" aria-label="재생 배속"><option value=".25">0.25배</option><option value=".5">0.5배</option><option value="1" selected>1배</option><option value="1.5">1.5배</option></select>
+</div>
+</div>
+</article>
+<aside aria-label="관절 각도">
+<div class="headrow"><h2>관절별 각도</h2><span>렌더 기준</span></div>
+<div id="traces"></div>
+<div class="chapters" aria-label="장면별 이동">
+<button data-frame="24" type="button">기울이기</button>
+<button data-frame="77" type="button">꼬리 흔들기</button>
+<button data-frame="132" type="button">끄덕이기</button>
+</div>
+</aside>
+</div>
+<div class="bottom"><p>각도는 애니메이션의 목표값입니다. 실제 서보 응답은 실물 시험에서 확인합니다.</p><span class="key">스페이스바로 재생 · ← → 프레임 이동</span></div>
+</main>
+<script>
+// This array is generated from greeting-poses.csv by encode.py.
+const poses = [[0.0,0.0,0.0,-0.0],[0.0,0.0,0.0,-0.0],[0.0,0.0,0.0,-0.0],[0.0,0.0,0.0,-0.0],[0.029924,0.0,0.0,-0.0],[0.219123,-0.032341,0.0,-0.01605],[0.674383,-0.228219,0.0,-0.090793],[1.451811,-0.674249,0.0,-0.152759],[2.564078,-1.387239,0.012285,0.0],[3.987654,-2.329696,0.089956,0.594206],[5.670052,-3.425349,0.276852,1.729725],[7.537063,-4.574651,0.596007,3.259023],[9.5,-5.670304,1.052622,4.7616],[11.462937,-6.612761,1.637037,5.638526],[13.329948,-7.325751,2.327705,5.303301],[15.012346,-7.771781,3.094163,3.404697],[16.435921,-7.967659,3.9,0.0],[17.548189,-8.0,4.705838,-4.39032],[18.325618,-7.99144,5.472295,-8.876877],[18.780877,-7.94208,6.162963,-12.423653],[18.970075,-7.83692,6.747378,-14.1312],[19.0,-7.68256,7.203993,-13.489401],[18.986947,-7.5,7.523149,-10.51581],[18.91019,-7.31744,7.710044,-5.733604],[18.742157,-7.16308,7.787715,-0.0],[18.486573,-7.05792,7.8,5.740251],[18.169517,-7.00856,7.771106,10.606602],[17.830482,-7.0,7.613672,13.858193],[17.513428,-6.938947,7.304626,15.0],[17.257844,-6.574074,6.9,13.858193],[17.089809,-5.757812,6.495374,10.606602],[17.013052,-4.481481,6.186328,5.740251],[16.999999,-2.840567,6.028894,0.0],[16.971084,-1.0,6.0,-5.740251],[16.784645,0.840567,5.974703,-10.606602],[16.325047,2.481482,5.815788,-13.858193],[15.518133,3.757813,5.436472,-15.0],[14.326643,4.574074,4.794804,-13.858193],[12.745578,4.938947,3.886759,-10.606602],[10.797606,5.0,2.739349,-5.740251],[8.528447,4.907738,1.403724,-0.0],[6.002263,4.388711,-0.051728,5.740251],[3.297042,3.320988,-1.548272,10.606602],[0.5,1.8265,-3.003724,13.858193],[-2.297043,0.1735,-4.339349,15.0],[-5.002262,-1.320988,-5.486759,13.858193],[-7.528447,-2.388711,-6.394804,10.606602],[-9.797606,-2.907738,-7.036472,5.740251],[-11.745577,-3.0,-7.415787,0.0],[-13.326642,-3.046131,-7.574704,-5.740251],[-14.518134,-3.305644,-7.6,-10.606602],[-15.325046,-3.839506,-7.589559,-13.858193],[-15.784646,-4.58675,-7.528152,-15.0],[-15.971083,-5.41325,-7.393725,-13.858193],[-16.0,-6.160494,-7.189258,-10.606602],[-15.986941,-6.694355,-6.935614,-5.740251],[-15.906944,-6.953869,-6.664386,-0.0],[-15.722079,-7.0,-6.410742,5.740251],[-15.421194,-6.986691,-6.206275,10.606602],[-15.014547,-6.903687,-6.071848,13.858193],[-14.52847,-6.707386,-6.010441,15.0],[-14.0,-6.378906,-6.0,13.858193],[-13.47153,-5.919964,-5.942336,10.606602],[-12.985452,-5.348755,-5.617945,5.740251],[-12.578807,-4.695835,-4.950617,0.0],[-12.27792,-4.0,-4.016562,-5.740251],[-12.093057,-3.304165,-2.983438,-10.606602],[-12.01306,-2.651245,-2.049383,-13.858193],[-12.0,-2.080036,-1.382056,-15.0],[-11.88906,-1.621094,-1.057664,-13.858193],[-11.236615,-1.292614,-1.0,-10.606602],[-9.808328,-1.096313,-0.998927,-5.740251],[-7.635867,-1.013309,-0.991915,-0.0],[-4.940901,-1.0,-0.974348,5.740251],[-2.059099,-1.002308,-0.942945,10.606602],[0.635867,-1.017242,-0.895635,13.858193],[2.808328,-1.054228,-0.831438,15.0],[4.236614,-1.119501,-0.750343,13.858193],[4.88906,-1.216447,-0.65319,10.606602],[5.0,-1.345931,-0.541544,5.740251],[5.001538,-1.506639,-0.417576,0.0],[5.011495,-1.695411,-0.283942,-5.740251],[5.036152,-1.907577,-0.143663,-10.606602],[5.079668,-2.137292,0.0,-13.858193],[5.144298,-2.377871,0.143663,-15.0],[5.23062,-2.622129,0.283942,-13.858193],[5.337759,-2.862708,0.417576,-10.606602],[5.463607,-3.092423,0.541544,-5.740251],[5.605051,-3.304589,0.65319,-0.0],[5.758194,-3.493361,0.750343,5.740251],[5.918581,-3.654069,0.831438,10.606602],[6.081419,-3.783553,0.895635,13.858193],[6.241806,-3.880499,0.942945,15.0],[6.394949,-3.945772,0.974348,13.858193],[6.536392,-3.982758,0.991915,10.606602],[6.662241,-3.997692,0.998927,5.740251],[6.76938,-4.0,1.0,0.0],[6.855702,-3.97388,0.9874,-5.740251],[6.920332,-3.813887,0.907738,-10.606602],[6.963848,-3.44416,0.716049,-13.858193],[6.988505,-2.842387,0.388711,-15.0],[6.998462,-2.029095,-0.079612,-13.858193],[7.0,-1.056941,-0.679012,-10.606602],[7.026746,0.0,-1.38739,-5.740251],[7.192158,1.056941,-2.1735,-0.0],[7.5792,2.029095,-3.0,5.740251],[8.218686,2.842387,-3.8265,10.606602],[9.098766,3.44416,-4.61261,13.858193],[10.1744,3.813887,-5.320988,15.0],[11.37685,3.97388,-5.920388,13.858193],[12.623151,4.0,-6.388711,10.606602],[13.8256,3.938947,-6.716049,5.740251],[14.901234,3.574074,-6.907737,-0.0],[15.781314,2.757812,-6.9874,-5.740251],[16.420799,1.481481,-7.0,-10.606602],[16.807842,-0.159433,-6.994912,-13.858193],[16.973254,-2.0,-6.964506,-15.0],[16.999999,-3.840567,-6.896484,-13.858193],[16.989824,-5.481482,-6.790123,-10.606602],[16.929013,-6.757813,-6.653381,-5.740251],[16.792969,-7.574074,-6.5,-0.0],[16.580247,-7.938947,-6.346619,5.740251],[16.306761,-8.0,-6.209877,10.606602],[16.0,-7.815476,-6.103516,13.858193],[15.693239,-6.777422,-6.035494,15.0],[15.419753,-4.641975,-6.005088,13.858193],[15.207032,-1.653,-6.0,10.606602],[15.070988,1.653,-5.970615,5.740251],[15.010176,4.641975,-5.790623,0.0],[15.0,6.777422,-5.37468,-5.740251],[15.005581,7.815476,-4.697685,-10.606602],[15.040635,8.0,-3.782732,-13.858193],[15.124308,7.86304,-2.689058,-15.0],[15.265852,7.07328,-1.5,-13.858193],[15.466156,5.39072,-0.310942,-10.606602],[15.71926,2.92096,0.782732,-5.740251],[16.013884,0.0,1.697685,-0.0],[16.33494,-2.92096,2.37468,5.740251],[16.665061,-5.39072,2.790623,10.606602],[16.986115,-7.07328,2.970615,13.858193],[17.280739,-7.86304,3.0,15.0],[17.533844,-8.0,3.006526,13.858193],[17.734147,-7.974561,3.044905,10.606602],[17.875693,-7.822531,3.128922,5.735221],[17.959364,-7.482422,3.256714,-0.0],[17.99442,-6.950617,3.415241,-5.622845],[18.000001,-6.266903,3.584759,-10.130312],[17.975786,-5.5,3.743286,-12.735529],[17.821809,-4.733097,3.871078,-13.066172],[17.448659,-4.049383,3.955095,-11.253527],[16.806174,-3.517578,3.993474,-7.883742],[15.878214,-3.177469,4.0,-3.827228],[14.677431,-3.025439,3.98694,-0.0],[13.240026,-3.0,3.906943,2.870126],[11.62052,-2.987872,3.72208,4.404297],[9.886519,-2.914418,3.421194,4.618448],[8.113481,-2.747157,3.014548,3.850706],[6.37948,-2.479786,2.52847,2.604666],[4.759974,-2.126364,2.0,1.367423],[3.322568,-1.715494,1.47153,0.465023],[2.121785,-1.284506,0.985453,0.0],[1.193826,-0.873636,0.578806,-0.117406],[0.551341,-0.520214,0.27792,-0.069217],[0.17819,-0.252843,0.093056,-0.012144],[0.024215,-0.085582,0.01306,-0.0],[0.0,-0.012128,0.0,-0.0],[0.0,0.0,0.0,-0.0],[0.0,0.0,0.0,-0.0]];
+const byId = id=>document.getElementById(id);
+const v=byId("video"),slider=byId("seek"), toggle=byId("toggle");
+const fps=24, end=poses.length;
+const clips=[...document.querySelectorAll(".chapters button")];
+let active=0;
+const graphs = [
+ ["좌우 회전","Yaw",20,"#126c62"],["끄덕임","Pitch",10,"#3b5f96"],
+ ["기울임","Roll",8,"#865239"],["꼬리","Wag",15,"#8b4770"]
+].map(([label,axis,range,color],k)=>{
+ const card=document.createElement("div");
+ card.className="axis";card.style.setProperty("--tone",color);
+ const points=poses.map((row,i)=>[i*330/(end-1)+5,33-row[k]*27/range]);
+ const line="M"+points.map(xy=>xy.map(v=>v.toFixed(2)).join(",")).join(" L");
+ card.innerHTML='<div class="readout"><strong>'+label+'<small>'+axis+'</small></strong><span class="mono angle"></span></div>'
+ +'<svg role="img" aria-label="'+label+'의 시간별 변화" viewBox="0 0 340 66" preserveAspectRatio="none">'
+ +'<path d="M5 33H335" stroke="#c1cec8" stroke-dasharray="3 4" fill="none"/>'
+ +'<path d="'+line+'" stroke="'+color+'" fill="none" stroke-width="2" stroke-linejoin="round"/>'
+ +'<line y1="1" y2="65" stroke="#2b4441" stroke-width="1"/>'
+ +'<circle r="4" fill="'+color+'" stroke="#fffefa" stroke-width="1.8"/></svg>';
+ byId("traces").append(card);
+ card.querySelector("svg").addEventListener("click",e=>{
+    const r=e.currentTarget.getBoundingClientRect();
+    go(Math.round(((e.clientX-r.left)/r.width*340-5)*(end-1)/330));
+ });
+ return {points,value:card.querySelector(".angle"),dot:card.querySelector("circle"),cursor:card.querySelector("line")};
+});
+function update(index) {
+ const frame=Math.max(0,Math.min(end-1,index));
+ active=frame;
+ slider.value=String(frame+1);
+ byId("counter").textContent=String(frame+1).padStart(3,"0")+" / "+end;
+ byId("clock").textContent=(frame/fps).toFixed(2)+" / "+(end/fps).toFixed(2)+" s";
+ const segment=frame<72?0:frame<120?1:2;
+ clips.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===segment)));
+ byId("chapter").textContent=["고개 기울이기","꼬리 흔들기","끄덕이기"][segment];
+ graphs.forEach(({points,value,dot,cursor},k)=>{
+  const [x,y]=points[frame]; const n=poses[frame][k];
+  value.textContent=(n>0.05?"+":"")+(Math.abs(n)<.05?0:n).toFixed(1)+"°";
+  dot.setAttribute("cx",x);dot.setAttribute("cy",y);
+  cursor.setAttribute("x1",x);cursor.setAttribute("x2",x);
+ });
+}
+function go(i){
+ v.pause(); update(i);
+ if(v.readyState>0)v.currentTime=(active+.25)/fps;
+}
+function readTime(t){update(Math.floor(t*fps+.0001))}
+function symbol(){
+ const paused=v.paused;
+ toggle.title=paused?"재생":"일시 정지";
+ toggle.setAttribute("aria-label",toggle.title);
+ byId("symbol").setAttribute("d",paused?"M6 3v18l15-9z":"M5 4h5v16H5zm9 0h5v16h-5z");
+}
+function error(text){const status=byId("status"); status.hidden=false; status.textContent=text}
+function play(){if(v.paused)v.play().catch(()=>error("재생할 수 없습니다. 영상 파일 위치를 확인해 주세요."));else v.pause()}
+if(v.readyState>0)go(active);else v.addEventListener("loadedmetadata",()=>go(active));
+v.addEventListener("error",()=>error("outputs 폴더의 greeting.mp4가 필요합니다."));
+v.addEventListener("play",symbol); v.addEventListener("pause",symbol);
+if(v.requestVideoFrameCallback){
+ const sync=(_,info)=>{if(!v.paused)readTime(info.mediaTime);v.requestVideoFrameCallback(sync)};
+ v.requestVideoFrameCallback(sync);
+}else v.addEventListener("timeupdate",()=>{if(!v.paused)readTime(v.currentTime)});
+byId("prev").onclick=()=>go(active-1); byId("next").onclick=()=>go(active+1);
+byId("rate").onchange=e=>{v.playbackRate=Number(e.target.value)};
+clips.forEach(b=>b.onclick=()=>go(Number(b.dataset.frame)-1));
+v.onclick=toggle.onclick=play;
+slider.oninput=()=>go(Number(slider.value)-1);
+document.addEventListener("keydown",e=>{
+ if(e.target.closest("select,input")||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey) return;
+ if(e.code==="Space" && e.target.closest("button,a"))return;
+ if(!["ArrowLeft","ArrowRight","Space"].includes(e.code))return;
+ e.preventDefault();
+ if(e.code==="Space")play();else go(active+(e.code==="ArrowRight"?1:-1));
+});
+update(0); symbol();
+</script>
+</body>
+</html>
