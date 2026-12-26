@@ -3,3 +3,5 @@
 *.dxf binary
 # Python csv.writer emits CRLF records on every supported platform.
 *.csv -text whitespace=cr-at-eol
+# Rebuild packed preview geometry with revision/preview.py.
+software/static/r2-model.js -diff -text

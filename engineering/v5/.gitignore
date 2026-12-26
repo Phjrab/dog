@@ -12,3 +12,10 @@ __pycache__/
 P3766*.stp
 Maltese-E1-Orin.blend
 Maltese-E1-BP-Orin.step
+Maltese-R2-Orin.step
+Maltese-R2-Orin.blend
+*.uf2
+**/calibration*.json
+**/verified-calibration.json
+drive.sock
+drive.lock

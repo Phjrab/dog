@@ -1,0 +1,147 @@
+"""Short, local, newline-delimited JSON on an owner-only Unix socket."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import socket
+import socketserver
+import sqlite3
+import time
+
+from .control import Refused
+from .planner import ACTIONS
+
+OFFLINE = dict(mode='offline', phase='offline', manual=False, arrival=False, ticket='')
+
+
+def address(db):
+    return str(Path(db).with_name('drive.sock'))
+
+
+def message(conn):
+    buffer = bytearray()
+    while len(buffer) < 2048:
+        more = conn.recv(2048)
+        if not more:
+            break
+        buffer.extend(more)
+        if b'\n' in buffer:
+            break
+    if len(buffer) > 2048 or not buffer.endswith(b'\n'):
+        raise ValueError('invalid IPC frame')
+    obj = json.loads(buffer)
+    if not isinstance(obj, dict):
+        raise ValueError('invalid IPC object')
+    return obj
+
+
+def write(conn, data):
+    conn.sendall(json.dumps(data, separators=(',', ':')).encode('ascii') + b'\n')
+
+
+def call(db, command='status', **fields):
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+            sock.settimeout(.35)
+            sock.connect(address(db))
+            write(sock, dict(command=command, **fields))
+            result = message(sock)
+    except (OSError, ValueError):
+        if command == 'status':
+            return dict(OFFLINE)
+        raise Refused('모터 서비스가 응답하지 않아요. 실기에서는 물리 차단기를 사용하세요.') from None
+    if 'refused' in result:
+        raise Refused(result['refused'])
+    return result
+
+
+def dispatch(control, data):
+    cmd = data.get('command')
+    if cmd in ('status', 'stop') and len(data) == 1:
+        return control.status() if cmd == 'status' else control.stop()
+    if cmd == 'allow' and set(data) == {'command', 'source', 'seconds'}:
+        return control.allow(data['source'], data['seconds'])
+    if cmd == 'play' and set(data) == {'command','action','ticket'} and data['action'] in ACTIONS:
+        return control.start(data['action'], data['ticket'])
+    raise Refused('요청 형식이 올바르지 않습니다.')
+
+
+class Handler(socketserver.BaseRequestHandler):
+    def handle(self):
+        self.request.settimeout(.12)
+        try:
+            response = dispatch(self.server.control, message(self.request))
+        except Refused as error:
+            response = dict(refused=str(error))
+        except (OSError, TypeError, ValueError):
+            response = dict(refused='잘못된 요청입니다.')
+        try:
+            write(self.request, response)
+        except OSError:
+            pass
+
+
+class Arrivals:
+    """Observe committed DB transitions, without holding a DB lock inside the PWM loop."""
+    def __init__(self, db):
+        self.path = str(db)
+        self.started = time.time()
+        self.seen, _ = self.read()
+
+    def read(self):
+        db = sqlite3.connect(self.path, timeout=.025)
+        try:
+            row = dict(db.execute("SELECT key,value FROM settings WHERE key IN ('arrival_ns','presence')"))
+            return int(row.get('arrival_ns', '0')), row.get('presence')
+        finally:
+            db.close()
+
+    def poll(self, control):
+        try:
+            stamp, state = self.read()
+        except (sqlite3.Error, ValueError):
+            return
+        if stamp <= self.seen:
+            return
+        self.seen = stamp
+        when = stamp / 1e9
+        if state == 'home' and when >= self.started:
+            try:
+                control.start('greet', arrival_at=when)
+            except Refused:
+                pass  # No permit or busy. Discard this transition; never enqueue it.
+
+
+class Service(socketserver.UnixStreamServer):
+    def __init__(self, db, control):
+        self.control = control
+        self.arrivals = Arrivals(db)
+        self.db = db
+        pathname = address(db)
+        if os.path.lexists(pathname):
+            os.unlink(pathname)  # Exclusive lock acquired before creating this service.
+        super().__init__(pathname, Handler)
+        os.chmod(pathname, 0o600)
+        self.timeout = .075
+
+    def run(self, shutdown):
+        tick = time.monotonic()
+        while not shutdown.is_set():
+            self.handle_request()
+            if time.monotonic() >= tick:
+                self.arrivals.poll(self.control)
+                tick = time.monotonic()+.16
+
+    def server_close(self):
+        super().server_close()
+        Path(address(self.db)).unlink(missing_ok=True)
+
+
+def claim(db):
+    lock = Path(db).with_name('drive.lock').open('a')
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        lock.close()
+        raise Refused('다른 모터 서비스가 이미 실행 중입니다.') from None
+    return lock

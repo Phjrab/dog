@@ -54,14 +54,19 @@ def read(path):
     return reader
 
 
-def add_board(source, target):
+def add_board(source, target, revision=False):
     if target.resolve().is_relative_to(V5.parents[1]) or target.exists():
         raise ValueError('Use a new file outside the repository for the native assembly')
     if hashlib.sha256(source.read_bytes()).hexdigest() != DIGEST:
         raise ValueError('Review the mechanical datums for this revision before conversion')
-    parts = merged('BP')
+    if revision:
+        sys.path.insert(0, str(V5))
+        from revision import assembly
+        parts, builder = assembly.merged(), assembly.build
+    else:
+        parts, builder = merged('BP'), build
     board_box = parts.pop('Orin_Nano_P3766').m.bounding_box()
-    components = {name: build(obj) for name, obj in parts.items()}
+    components = {name: builder(obj) for name, obj in parts.items()}
     for name in ('intake', 'left', 'right'):
         components['duct_' + name] = duct(HERE / 'assembled' / f'print-{name}.stl')
     writer = STEPControl_Writer()
@@ -105,5 +110,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
     parser.add_argument('target', type=Path)
+    parser.add_argument('--revision', action='store_true', help='Build E1-BP-R2 instead of the reference')
     args = parser.parse_args()
-    add_board(args.source, args.target)
+    add_board(args.source, args.target, args.revision)

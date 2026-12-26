@@ -1,9 +1,28 @@
 # 양모펠트 말티즈 로봇
 실물 크기의 앉은 자세 양모펠트 반려견 로봇. 목 3축 · 꼬리 1축과 카메라 및 터치 입력을 고려한 시제품 검토 자료입니다.
 
-## V5 · MG92B와 Jetson Orin Nano
+## R2 · Jetson Orin Nano와 MG92B 네 축
 
-**첫 B형 시제품은 배터리를 아래로 내리고 Jetson 받침을 7 mm 높인 E1-B′를 권합니다.** 목 피벗과 외형을 유지하면서 팬 위를 비웠습니다. 출력 가능한 등판과 흡기 덕트 한 개, 좌우 배기 덕트 두 개를 추가했습니다. 풍향과 열 성능은 실물로 확인해야 합니다.
+[**R2 설계 검토와 조립 STEP**](engineering/v5/revision/README.ko.md) · [Jetson 모터 제어](engineering/v5/software/drive/README.ko.md) · [Pico 펌웨어](engineering/v5/software/firmware/README.ko.md) · [대시보드](engineering/v5/software/README.ko.md)
+
+시제품 기준은 **E1-B′ R2**입니다. 목 기어와 꼬리 4절 링크, Jetson 가드 클립과 서보 고정구를 개선했습니다. 내려받은 뒤 [3D 동작 화면](engineering/v5/software/static/r2.html)을 브라우저에서 열면 6개 동작의 각도와 예시 PWM을 확인할 수 있습니다.
+
+![말티즈 R2 절개와 구동 미리보기](engineering/v5/revision/preview.png)
+
+모터 없이 먼저 실행하세요. Python 3.10 이상이 필요합니다. 터미널의 일회용 연결 번호를 [기기 관리](http://127.0.0.1:8765/#devices)에 입력합니다.
+
+```sh
+cd engineering/v5/software
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+./run-simulation.command
+```
+
+실물 모터 시험은 아직 진행하지 않았습니다. Pico는 외부 지그를 사용하고, 피니언과 혼 결합, 전류 제한, 물리 차단과 축별 보정 시험을 마친 뒤 구동해야 합니다.
+
+## 기존 V5 · E1 배치와 냉각
+
+E1-B′는 배터리를 아래로 내리고 Jetson 받침을 7 mm 높였습니다. 목 피벗과 외형을 유지하면서 팬 위를 비웠습니다. 출력 가능한 등판과 흡기 덕트 한 개, 좌우 배기 덕트 두 개를 추가했습니다. 풍향과 열 성능은 실물로 확인해야 합니다.
 
 [저가형 E1 설계와 조립 STEP](engineering/v5/economy/README.ko.md) · [B와 B′ 단면 비교](engineering/v5/layout/README.ko.md) · [Jetson 원본 적용과 덕트 3MF](engineering/v5/thermal/README.ko.md) · [B0520 얼굴 옵션](engineering/v5/optics/README.ko.md) · [개발 방식과 자료 조사](docs/modeling/README.ko.md)
 

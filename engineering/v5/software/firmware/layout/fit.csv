@@ -1,0 +1,5 @@
+case,stack_gap,x_shift,pico_top,height_left,usb_x,plug_bottom,plug_top,plug_board_intersection_mm3,service_beyond_edge,screw_keepout_gap,legacy_zones_overlap_mm2,affected_zones,decision
+low,0.15,0,5.48,10.52,26.8,0.01,8.01,175.536,22.8,3.882,955.0,J1/J2|P1|M1|U1|U2|M2|P2,HOLD
+header,11,0,16.33,-0.33,26.8,10.86,18.86,0.0,22.8,3.882,955.0,J1/J2|P1|M1|U1|U2|M2|P2,HOLD
+right,0.15,10.5,5.48,10.52,37.3,0.01,8.01,0.0,33.3,0.0,916.0,P1|M1|U1|U2|M2|P2|J3|J4,HOLD
+left,0.15,-10.5,5.48,10.52,-37.3,0.01,8.01,0.0,33.3,0.0,928.5,J1/J2|P1|M1|U1|U2|M2,HOLD

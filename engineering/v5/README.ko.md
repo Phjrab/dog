@@ -1,8 +1,14 @@
 # 말티즈 V5 · MG92B 구동 E1과 다이나믹셀 구동 M1
 
+**현재 시제품은 [E1-B′ R2](revision/README.ko.md)다.** [3D 동작 화면](software/static/r2.html) · [R2 조립 STEP](revision/E1-BP-R2.step) · [R2 Blender](revision/E1-BP-R2.blend) · [모터 시뮬레이터와 연결 절차](software/drive/README.ko.md) · [Pico 핀맵](software/firmware/README.ko.md)
+
+R2에는 서보 고정구, 실제 치형, 꼬리 4절 링크와 가드 클립이 들어간다. 7초 외관 영상과 실기용 553프레임 인사는 서로 다른 궤적이다. 실물 구동 전 하중 지지와 차단 회로를 검증한다.
+
+## 이전 E1과 M1
+
 [검토 페이지](review.html) · [편집 가능한 Blender 조립체](outputs/Maltese-V5.blend) · [머리와 꼬리 7초 영상](outputs/greeting.mp4) · [관절별 재생 화면](motion/inspect.html) · [부품별 STEP](modules/README.ko.md)
 
-**B형을 유지할 때는 [E1-B′](economy/README.ko.md)를 우선 시험한다.** B의 전원부와 배터리만 맞바꾸면 펠트 라이너와 372.72 mm³ 겹친다. Jetson 받침을 7 mm 높여 RRC2054를 하부에 놓고 전원 모듈과 PWM·분배 PCB를 위쪽 앞으로 옮겼다. 제어기는 5 V 계통 MG92B 네 개를 사용하고 서보 가격 합은 107,800원이다. 기어와 전류 보호 회로는 제작 전 검증이 남아 있다.
+[E1-B′](economy/README.ko.md)는 R2의 바탕이 된 배치다. B의 전원부와 배터리만 맞바꾸면 펠트 라이너와 372.72 mm³ 겹친다. Jetson 받침을 7 mm 높여 RRC2054를 하부에 놓고 전원 모듈과 PWM·분배 PCB를 위쪽 앞으로 옮겼다. 제어기는 5 V 계통 MG92B 네 개를 사용하고 서보 가격 합은 107,800원이다. 기어와 전류 보호 회로는 제작 전 검증이 남아 있다.
 
 [**E1-B′ STEP**](economy/cad/E1-BP.step) · [E1 Blender](economy/Maltese-E1.blend) · [구동 방식 비교](economy/view/compare.png) · [배터리 단면](layout/comparison.png) · [Jetson 설치 및 냉각 3MF](thermal/README.ko.md) · [B0520 교체형 얼굴](optics/README.ko.md) · [E1 전원·PWM](economy/electrical/README.ko.md)
 
@@ -65,10 +71,10 @@ E1의 Blender에는 A와 BP가 있다. 기본 BP가 B′다. Board에서 기판,
 ## M1 전원과 공통 교감 기능
 
 - [배터리·외부 전원 설계](power/README.ko.md)는 RRC2054 스마트 팩, 외부 19 V 전원, PMM20-NC 자동 전환과 충전, 보호된 Jetson 분기, 12 V·5 V 서보 분리 구성이다. [전력 예산](power/budget.csv)에서 교감 운전은 약 1시간 10분으로 계산됐다. **네 축 동시 스톨 시 14.4 V에서 5.49 A, 12 V에서 6.59 A로 팩의 최대 5 A를 넘는다.** 독립 전류 제한·서보 차단과 전환 시험 전에는 통전하지 않는다. [PCB 배치 DXF](power/pdb-zones.dxf)는 72 × 36 mm 기구 초안이다. 회로도·실장·배선·Gerber는 미완료다.
-- [휴대폰과 PC 관리 화면](software/README.ko.md)은 Jetson의 로컬 서버에 사진과 메모를 보관한다. BLE 태그나 휴대폰 자동화의 귀가 신호에 맞춰 저장한 추억을 검색하고 화면에서 인사한다. 브라우저가 지원하면 문구를 읽는다. 가정망 접속은 신뢰하는 TLS 인증서와 기기 연결 번호가 필요하다. 실제 Jetson 배포와 하드웨어 모터 제어는 아직 하지 않았다.
+- [휴대폰과 PC 관리 화면](software/README.ko.md)은 Jetson의 로컬 서버에 사진과 메모를 보관한다. BLE 태그나 휴대폰 자동화의 귀가 신호에 맞춰 저장한 추억을 검색하고 화면에서 인사한다. 브라우저가 지원하면 문구를 읽는다. 가정망 접속은 신뢰하는 TLS 인증서와 기기 연결 번호가 필요하다. R2의 Jetson 모터 서비스와 Pico 펌웨어는 가상 직렬 포트에서 연동했다. 실물 배포와 부하 시험이 남아 있다.
 - [양모형 영상](outputs/greeting.mp4)과 [4색 인쇄형의 움직이는 GLB](shell/printed-greeting.glb)는 같은 169개 자세 키를 쓴다. 24 fps로 168프레임을 재생하고 마지막 키는 루프를 닫는다. [각도 검토 화면](motion/inspect.html)에서 멈춤·한 프레임 이동과 속도 변경을 할 수 있다.
 
-## 시제품 진행 순서
+## 기존 M1 시제품 진행 순서
 
 1. [목·꼬리 구조물](modules/cad/)과 [결합구](shell/mount-parts.zip), [네 받침](shell/pad-parts.zip)부터 무전원 시편으로 맞춘다. 뒤 패드는 탈착식으로 둔다. 결합부의 이탈 방지와 인서트 높이, 실제 보드의 장착·인출을 확인한다.
 2. 저울로 머리와 꼬리의 질량·무게중심을 재고 [토크 검토](design/README.ko.md)를 갱신한다. 기어 치형과 꼬리 동력전달, 스토퍼, 끼임 방지, [팬 흡배기](thermal/README.ko.md)와 배선 여유를 검증한다.

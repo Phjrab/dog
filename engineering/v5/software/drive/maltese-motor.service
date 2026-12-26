@@ -1,0 +1,14 @@
+[Unit]
+Description=Maltese E1 motion service (simulation by default)
+
+[Service]
+Type=simple
+WorkingDirectory=%h/dog/engineering/v5/software
+ExecStart=%h/dog/engineering/v5/software/.venv/bin/python -B motor.py serve
+Restart=no
+TimeoutStopSec=4
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

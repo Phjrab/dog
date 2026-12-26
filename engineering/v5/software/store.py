@@ -131,6 +131,9 @@ def presence(db, state, source, now=None):
     else:
         result, message = {'id': 0}, '조심히 다녀와요. 돌아오면 꼬리를 흔들며 반겨 줄게요.'
     if prior != state:
+        if state == 'home':
+            # The separate PWM service reacts only to new, committed transitions.
+            put(db, arrival_ns=time.time_ns() if now is None else changed * 10**9)
         put(db, changed=changed, presence=state, source=source,
             message=message, highlight=result['id'])
         return True

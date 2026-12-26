@@ -1,0 +1,13 @@
+[Unit]
+Description=Maltese local dashboard
+
+[Service]
+Type=simple
+WorkingDirectory=%h/dog/engineering/v5/software
+ExecStart=%h/dog/engineering/v5/software/.venv/bin/python -B server.py serve
+Restart=on-failure
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

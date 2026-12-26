@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="746" viewBox="0 0 1320 746" role="img" aria-labelledby="title desc">
+<title id="title">E1 Pico PWM 출력과 독립 전원 차단</title>
+<desc id="desc">Jetson에서 USB로 Pico에 명령을 보낸다. 외부 조건이 모두 맞을 때에만 별도 전원 차단기와 PWM 버퍼가 동작한다.</desc>
+<defs>
+  <marker id="sig" orient="auto" refX="8" refY="4" markerWidth="8" markerHeight="8"><path d="M0 0L8 4L0 8Z" fill="#176f72"/></marker>
+  <marker id="gate" orient="auto" refX="8" refY="4" markerWidth="8" markerHeight="8"><path d="M0 0L8 4L0 8Z" fill="#715395"/></marker>
+  <marker id="power" orient="auto" refX="8" refY="4" markerWidth="8" markerHeight="8"><path d="M0 0L8 4L0 8Z" fill="#ac522d"/></marker>
+  <style>
+    text{font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;fill:#20343c;font-size:19px}
+    .title{font-size:37px;font-weight:700}.label{font-size:23px;font-weight:700}.small{font-size:17px;fill:#435960}
+    .trace{stroke-width:3;fill:none;stroke-linejoin:round}
+    .s{stroke:#176f72;marker-end:url(#sig)}.g{stroke:#715395;marker-end:url(#gate)}.p{stroke:#ac522d;marker-end:url(#power)}
+    .box{fill:#fff;stroke:#c5d5d5;stroke-width:1.5}
+    .textS{fill:#176f72}.textG{fill:#715395}.textP{fill:#ac522d}
+  </style>
+</defs>
+<rect width="1320" height="746" fill="#f7f8f5"/>
+<text class="title" x="52" y="65">E1  /  Pico와 서보 전원 차단</text>
+<text class="textS" x="907" y="63">명령·PWM</text>
+<text class="textG" x="1036" y="63">허용 조건</text>
+<text class="textP" x="1164" y="63">구동 전원</text>
+<path d="M52 96H1268" stroke="#b9c9c8"/>
+<rect x="52" y="142" width="230" height="125" rx="14" class="box"/>
+<text x="73" y="181" class="label">Jetson P3766</text>
+<text x="73" y="213">USB 호스트 2</text><text x="73" y="241" class="small">115200 · 8N1 · DTR</text>
+<rect x="370" y="142" width="271" height="125" rx="14" class="box"/>
+<text x="392" y="181" class="label">Pico  /  RP2040</text>
+<text x="392" y="213">GP2~5 · 50 Hz</text><text x="392" y="241" class="small">USB 전원 · 내부 감시 100 ms</text>
+<rect x="740" y="142" width="245" height="125" rx="14" class="box"/>
+<text x="760" y="181" class="label">SN74AHCT125</text>
+<text x="760" y="213">4채널 · 보조 5 V</text><text x="760" y="241" class="small">/OE 풀업 · 기본 차단</text>
+<rect x="1081" y="142" width="187" height="125" rx="14" class="box"/>
+<text x="1100" y="181" class="label">MG92B ×4</text>
+<text x="1100" y="213">축별 전원 보호</text><text x="1100" y="241" class="small">공통 기준 접지</text>
+<path class="trace s" d="M282 208H370"/><text x="326" y="195" text-anchor="middle" class="small textS">CDC</text>
+<path class="trace s" d="M641 208H740"/><text x="691" y="195" text-anchor="middle" class="small textS">3.3 V</text>
+<path class="trace s" d="M985 208H1081"/><text x="1033" y="195" text-anchor="middle" class="small textS">5 V</text>
+<path class="trace g" d="M432 267V376"/>
+<text x="447" y="305" class="small textG">GP13 · GP14</text>
+<text x="447" y="329" class="small textG">GP15 감시 펄스</text>
+<path class="trace g" d="M606 376V267"/>
+<text x="621" y="305" class="small textG">GP10~12</text>
+<text x="621" y="329" class="small textG">GP16</text>
+<path class="trace g" d="M862 376V267"/><text x="877" y="321" class="small textG">출력 허용 후 반전</text>
+<rect x="52" y="376" width="270" height="153" rx="14" class="box"/>
+<text x="72" y="412" class="label">현장 안전 입력</text>
+<text x="72" y="443" class="small">누르고 있는 동안만 활성</text>
+<text x="72" y="471" class="small">비상 정지 · 고장 래치</text>
+<text x="72" y="499" class="small">과전류 · 독립 감시 타이머</text>
+<rect x="370" y="376" width="615" height="153" rx="14" fill="#f2eef8" stroke="#baacce" stroke-width="1.5"/>
+<text x="392" y="412" class="label">독립 하드웨어 차단</text>
+<text x="392" y="446">전원 허용  =  입력 모두 정상  AND  GP13</text>
+<text x="392" y="478">출력 허용  =  전원 허용  AND  전압 정상  AND  GP14</text>
+<text x="392" y="507" class="small">단선·전원 손실 시 차단  /  고장 후 수동 복귀</text>
+<path class="trace g" d="M322 446H370"/>
+<rect x="1081" y="376" width="187" height="153" rx="14" fill="#fff0e6" stroke="#dab59e" stroke-width="1.5"/>
+<text x="1100" y="413" class="label">전원 차단기</text>
+<text x="1100" y="445">eFuse</text><text x="1100" y="474" class="small">기본 OFF</text><text x="1100" y="501" class="small">래치 차단형</text>
+<path class="trace g" d="M985 418H1081"/><text x="1033" y="406" text-anchor="middle" class="small textG">EN</text>
+<path class="trace g" d="M1081 487H985"/><text x="1033" y="476" text-anchor="middle" class="small textG">PG</text>
+<path class="trace p" d="M1174 376V267"/><text x="1190" y="322" class="small textP">5 V급</text>
+<path class="trace p" d="M52 598H1174V529"/>
+<text x="52" y="581" class="textP">배터리 또는 외부 19 V → PMM → 서보 전용 강압 회로</text>
+<text x="52" y="651" class="small">서보 전류는 별도 귀환선으로 분배 보드로 돌려보낸다. USB VBUS와 서보 전원을 연결하지 않는다.</text>
+<text x="52" y="685" class="small">시제품 기능도  /  핀별 보호·정격·부품값과 고장 시 실제 차단 시간은 실물 확인이 필요하다.</text>
+</svg>

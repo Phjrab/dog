@@ -1,0 +1,43 @@
+{
+  "pitch": {
+    "samples": 301,
+    "teeth": [
+      20,
+      80
+    ],
+    "ratio": 4.0,
+    "transverse_contact_ratio": 1.5611,
+    "min_gap_mm": 0.047086,
+    "max_gap_mm": 0.048052,
+    "max_planar_overlap_mm2": 0.0,
+    "flank_bracket_mm": [
+      0.035,
+      0.065
+    ]
+  },
+  "roll": {
+    "samples": 241,
+    "teeth": [
+      30,
+      60
+    ],
+    "ratio": 2.0,
+    "transverse_contact_ratio": 1.71911,
+    "min_gap_mm": 0.047291,
+    "max_gap_mm": 0.048073,
+    "max_planar_overlap_mm2": 0.0,
+    "flank_bracket_mm": [
+      0.035,
+      0.065
+    ]
+  },
+  "motion": {
+    "neck_parts": 31,
+    "pairs": 2356,
+    "poses": 1025,
+    "relative_samples": 809916,
+    "narrow_phase": 36598,
+    "max_common_mm3": 0.0,
+    "failures": []
+  }
+}

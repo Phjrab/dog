@@ -21,6 +21,9 @@ function connected(ok) {
 function clearSession() {
   data = undefined
   revision++
+  driveVersion++
+  clearTimeout(driveTimer)
+  showDrive({mode:'offline',phase:'offline'})
   modal.close()
   video.pause()
   video.removeAttribute('src')
@@ -160,6 +163,7 @@ function draw(prev){
     sign.hidden=true
     app.hidden=false
     navigate()
+    readDrive()
   }
   text('#date',dateLabel(new Date()))
   $$('.pet').forEach(el=>el.textContent=data.name)
@@ -330,3 +334,69 @@ on('#revoke','click',async()=>{
 refresh().catch(error=>toast(error.message))
 setInterval(()=>{if(data&&!document.hidden)refresh().catch(()=>{})},5000)
 document.addEventListener('visibilitychange',()=>{if(data&&!document.hidden)refresh().catch(()=>{})})
+
+// The ticket comes only from the current, permitted service state. Video playback never drives PWM.
+const drives = $$('[data-motion]')
+const driveName = Object.fromEntries(Array.from(drives,b=>[b.dataset.motion,b.textContent]))
+let driveVersion=0, driveState=null, driveTimer
+function showDrive(state){
+  driveState=state
+  const usb=state.mode==='usb', offline=state.mode==='offline'
+  const moving=['starting','playing','stopping'].includes(state.phase)
+  $('.drive').dataset.mode=state.mode
+  $('.drive').dataset.phase=state.phase
+  text('#drive-mode',offline?'연결 안 됨':usb?'실물 USB':'시뮬레이션')
+  let msg
+  if(offline) msg='모터 서비스에 연결되지 않았어요. Jetson에서 motor.py serve로 시뮬레이션을 시작할 수 있어요.'
+  else if(state.phase==='fault') msg='구동 오류 · '+state.error+' · 물리 전원을 차단하고 연결과 제어기를 점검하세요.'
+  else if(moving) msg=state.phase==='stopping'?'정지 응답을 기다리고 있어요.':usb?'실물 모터에 명령을 보내고 있어요.':'가상 제어기에서 동작을 시험하고 있어요.'
+  else if(state.cooldown) msg='다음 동작까지 '+state.cooldown+'초 남았어요.'
+  else if(!usb) msg='실물 모터를 연결하지 않고 한 번씩 시험할 수 있어요. 새 귀가 신호에도 반응합니다.'
+  else if(state.manual) msg='수동 동작 1회 허용 · 남은 시간 '+state.expires_in+'초'
+  else if(state.arrival) msg='다음 귀가 인사 1회 허용 · 남은 시간 '+state.expires_in+'초'
+  else msg='출력 차단 중 · 실물 동작은 Jetson에서 한 번씩 허용하세요.'
+  text('#drive-state',msg)
+  for(const b of drives){
+    b.disabled=!state.manual || !state.ticket
+    b.classList.toggle('running',moving && b.dataset.motion===state.action)
+  }
+  $('#drive-stop').disabled=offline || state.phase==='fault' || (!moving && !(usb && (state.manual||state.arrival)))
+  $('#quick-stop').hidden=!(usb && (moving||state.manual||state.arrival))
+  const detail=state.result==='stopped'?'정지됨':state.result==='done'?'전송 완료':state.phase==='fault'?'오류':moving?'전송 중':''
+  text('#drive-name',state.action?(driveName[state.action]+' · '+detail):'명령 대기')
+  text('#drive-count',state.frames?state.done+' / '+state.frames+' 프레임':'')
+  $('#drive-progress').max=state.frames||1
+  $('#drive-progress').value=state.done||0
+  $$('.drive-readings>div').forEach((el,i)=>{
+    const deg=state.joint_deg?.[i], pwm=state.pwm_us?.[i]
+    el.querySelector('strong').textContent=Number.isFinite(deg)?deg.toFixed(1)+'°':'—'
+    el.querySelector('small').textContent='PWM '+i+(pwm?' · '+pwm+' μs':'')
+  })
+  return moving
+}
+async function readDrive(command){
+  clearTimeout(driveTimer)
+  if(!data || (document.hidden && !command))return
+  const v=++driveVersion
+  let fast=false
+  try{
+    const status=await api('drive',command)
+    if(status && data && v===driveVersion) fast=showDrive(status)
+  }catch(err){
+    if(v===driveVersion && data){
+      showDrive({mode:'offline',phase:'offline'})
+      if(command)toast(command.action==='stop'?'정지 응답이 없어요. 물리 차단기를 사용하세요.':err.message)
+    }
+  }finally{
+    if(data && v===driveVersion)driveTimer=setTimeout(()=>readDrive(),fast?180:1200)
+  }
+}
+for(const button of drives)button.addEventListener('click',async()=>{
+  if(!driveState?.manual||button.disabled)return
+  const action=button.dataset.motion, ticket=driveState.ticket
+  if(driveState.mode==='usb'&&!confirm('실물에서 '+driveName[action]+' 동작을 한 번 실행할까요? 가동 범위와 물리 차단기를 확인하세요.'))return
+  drives.forEach(b=>b.disabled=true)
+  await readDrive({action,ticket})
+})
+for(const id of ['#drive-stop','#quick-stop'])on(id,'click',()=>readDrive({action:'stop'}))
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)readDrive()})

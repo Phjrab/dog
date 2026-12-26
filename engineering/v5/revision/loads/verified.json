@@ -1,0 +1,30 @@
+{
+  "parts": 107,
+  "gravity_grid": 819,
+  "input_sha256": {
+    "video": "2c9b852d2469ece2e1e97a077f6b16a3c453c91750413cc79e5296471461cd38",
+    "preview": "b9f873b66fea8aa8ae4551cbc81c25ca40153068c1ee72d0b7e5688289aa56ac",
+    "scale": "493a6530c45ef76b23882eb065553f63fcd3cb278252e143779e27f62bfc191e"
+  },
+  "print_tail_kg_m2": {
+    "tail": 2.297284770672279e-05,
+    "tail_input": 2.326825063723207e-08,
+    "tail_link": 2.800896311516771e-08,
+    "total": 2.302412492047519e-05,
+    "unit_acceleration_Nm": 2.3024124919601737e-05
+  },
+  "check": {
+    "max_CAD_center_error_mm": 5.684341886080802e-14,
+    "max_position_Jacobian_error_m_rad": 2.51051818223047e-11,
+    "max_angular_Jacobian_error": 8.182698962855284e-11
+  },
+  "felt_tail_kg_m2": {
+    "tail": 2.1834791902168072e-05,
+    "tail_input": 2.326825063723207e-08,
+    "tail_link": 2.800896311516771e-08,
+    "total": 2.1886069115920473e-05,
+    "unit_acceleration_Nm": 2.1886069116177212e-05
+  },
+  "torque_rows": 104,
+  "greet_rows": 2550
+}

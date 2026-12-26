@@ -1,0 +1,9 @@
+{
+  "poses": 2166,
+  "controller_frames": 1141,
+  "pairs": 5180,
+  "relative_samples": 4029797,
+  "candidates": 108878,
+  "mesh_tests": 5214,
+  "failures": []
+}

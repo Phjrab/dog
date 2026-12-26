@@ -10,7 +10,8 @@ from scipy.spatial.transform import Rotation
 from geometry import triangles
 
 OUT=ROOT/'outputs'
-ECON='--economy' in sys.argv
+R2='--revision' in sys.argv
+ECON=R2 or '--economy' in sys.argv
 OEM='--oem' in sys.argv
 if OEM:
     assert ECON
@@ -21,6 +22,12 @@ if ECON:
     from eco import modules_for
     OUT=ROOT/'economy'
 path=OUT/('Maltese-E1.blend' if ECON else 'Maltese-V5.blend')
+if R2:
+    sys.path.insert(0,str(ROOT))
+    from revision import assembly as integrated
+    modules_for=integrated.modules_for
+    OUT=ROOT/'revision'
+    path=OUT/'E1-BP-R2.blend'
 if OEM:
     path=Path(sys.argv[sys.argv.index('--output')+1]).resolve()
     if path.is_relative_to(ROOT.parents[1]):raise ValueError('Keep the local OEM assembly outside git')
@@ -29,6 +36,11 @@ rt=bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version=0
 with (ROOT/'motion'/'greeting-poses.csv').open() as f:
     angles=np.array([[float(row[k+'_deg']) for k in ('yaw','pitch','roll','wag')] for row in csv.DictReader(f)])
+if R2:
+    sys.path.insert(0,str(ROOT/'software'))
+    from drive.planner import calibration, plan, HZ
+    # The nominal controller trajectory is replayed, without access to hardware.
+    angles=np.array([f.degrees for f in plan(calibration(),'greet')])[:,[2,0,1,3]]
 mats={};data={}
 def new_mesh(key,m,color,origin):
     if key in data:return data[key]
@@ -46,10 +58,15 @@ def new_mesh(key,m,color,origin):
     data[key]=b
     return b
 def make(v):
-    s=bpy.context.scene if v=='A' else bpy.data.scenes.new('B')
+    s=bpy.context.scene if R2 or v=='A' else bpy.data.scenes.new('B')
     s.name=v+('  •  M1 lower' if v=='A' else '  •  M1 upper')
     if ECON:s.name=v+'  •  E1 PWM'
     s.render.fps=24;s.frame_start=1;s.frame_end=168
+    if R2:
+        s.name='BP  •  R2 / E1 greeting'
+        s.render.use_stamp_filename=False
+        s.render.fps=HZ
+        s.frame_end=len(angles)
     s.unit_settings.system='METRIC';s.unit_settings.length_unit='MILLIMETERS'
     s.render.engine='CYCLES';s.cycles.device='CPU';s.cycles.samples=12;s.cycles.use_denoising=True
     s.render.resolution_x=1024;s.render.resolution_y=1060;s.render.resolution_percentage=100
@@ -63,7 +80,7 @@ def make(v):
     for label in labels:
         c=bpy.data.collections.new(v+'  '+label);s.collection.children.link(c);col.append(c)
     nodes={}
-    for k in ('fixed','yaw','pitch','head','tail','upper','lower'):
+    for k in origin:
         z=bpy.data.objects.new(v+' : '+k,None)
         col[0].objects.link(z);z.empty_display_type='PLAIN_AXES';z.empty_display_size=.005
         z.location=origin[k]*.001
@@ -71,13 +88,23 @@ def make(v):
         if k=='fixed':continue
         z.rotation_mode='QUATERNION'
         a=angles.copy()
-        if k=='tail':a[:,0]=angles[:,3];a[:,1:3]=0
+        if k in ('tail','tail_input'):a[:,0]=angles[:,3];a[:,1:3]=0
+        if k=='tail_link':a[:,:3]=0
+        if k=='pinion_x':a[:,1]*=-4;a[:,2]=0
+        if k=='pinion_y':a[:,2]*=-2
         if k=='yaw':a[:,1:3]=0
         if k=='pitch':a[:,2]=0
         if k=='upper':a[:,2]*=-1
         qs=Rotation.from_euler('ZXY',a[:,:3],degrees=True).as_quat()[:,[3,0,1,2]]
         for i,q in enumerate(qs):
             z.rotation_quaternion=q.tolist();z.keyframe_insert('rotation_quaternion',frame=i+1)
+            if k in ('pinion_x','pinion_y','tail_link'):
+                if k=='tail_link':
+                    at=integrated.translation(angles[i,3])
+                else:
+                    parent=Rotation.from_euler('ZX',[angles[i,0],angles[i,1] if k=='pinion_y' else 0.],degrees=True)
+                    at=PIVOT+parent.apply(origin[k]-PIVOT)
+                z.location=at*.001;z.keyframe_insert('location',frame=i+1)
         for fc in z.animation_data.action.fcurves:
             for kp in fc.keyframe_points:kp.interpolation='LINEAR'
     def put(label,m,color,group,section,share=False):
@@ -89,15 +116,21 @@ def make(v):
     for code,parts in modules_for(v).items():
       for n,p in parts.items():
         group={'Roll_Upper_pitch_disk':'upper','Roll_Lower_pitch_disk':'lower'}.get(n,p.group)
+        if R2:group=integrated.group(p)
         if n=='Orin_Nano_P3766' and OEM:continue
-        if ECON and n=='Orin_Nano_P3766':continue  # A fitted proxy is added after the loop
+        if ECON and n=='Orin_Nano_P3766':
+            board_proxy=p.m
+            continue  # A fitted proxy is added after the loop
         o=put(code+' / '+n,p.m,p.kind,group,1 if p.kind=='frame' else 2)
         o['module']=code
         o['part']=n
     if ECON:
         if not OEM:
             px,py,pz=(-46,-11,63.9) if v=='A' else (-46,-9,58.4)
-            put('P3766 board proxy',box(0,py+22,pz-4.9,103,90.87,12).m,'board','fixed',11)
+            proxy=box(0,py+22,pz-4.9,103,90.87,12).m
+            if R2:
+                proxy=proxy ^ board_proxy
+            put('P3766 board proxy',proxy,'board','fixed',11)
             put('P3766 heatsink proxy',box(-2,py+42.01,pz+7.1,57.8,39,22.766).m,'303B40','fixed',11)
             put('P3766 fan proxy',drill(-2,py+42.01,pz+29.866,18.5,.1).m,'151F24','fixed',11)
         for mode,layer in [('print',9),('felt',10)]:
@@ -151,9 +184,16 @@ def load_m(key):
         return solid(trimesh.load_mesh(ROOT/'thermal'/'assembled'/(key+'.stl')))
     return solid(trimesh.load_mesh(ROOT/'shell'/'assembled'/(key+'.stl')))
 origin=dict(fixed=np.zeros(3),yaw=PIVOT,pitch=PIVOT,head=PIVOT,lower=PIVOT,upper=PIVOT+[0,0,24],tail=TAIL)
+if R2:
+    origin.update(pinion_x=np.array([0.,-62.,209.]),pinion_y=np.array([0.,-84.,207.]),
+                  tail_input=integrated.INPUT,tail_link=np.zeros(3))
 print_parts=[(panel,k,solid(tri)) for panel,k,tri in assemble()]
 variants=['A','BP' if ECON else 'B']
-a=make('A');b=make(variants[1])
+if R2:
+    variants=['BP']
+    a=b=make('BP')
+else:
+    a=make('A');b=make(variants[1])
 for area in bpy.context.screen.areas:
     if area.type!='VIEW_3D':continue
     space=area.spaces.active;space.clip_start=.0002;space.clip_end=100
@@ -166,13 +206,23 @@ bpy.ops.wm.open_mainfile(filepath=str(path),load_ui=False,use_scripts=False)
 for v,sc in zip(variants,sorted(bpy.data.scenes,key=lambda e:e.name)):
     assert sc.name.startswith(v) and len(sc.view_layers)==(6 if ECON else 4)
     bpy.context.window.scene=sc
-    for ix in (0,35,54,76,122,167,168):
+    for ix in (range(len(angles)) if R2 else (0,35,54,76,122,167,168)):
         sc.frame_set(ix+1);bpy.context.view_layer.update()
         c=bpy.data.objects[v+' : head']
         yaw,pitch,roll,w=angles[ix]
         assert np.allclose(np.array(c.matrix_world)[:3,:3],Rotation.from_euler('ZXY',angles[ix,:3],degrees=True).as_matrix(),atol=1e-5)
         t=bpy.data.objects[v+' : tail']
         assert np.allclose(np.array(t.matrix_world)[:3,:3],Rotation.from_euler('z',w,degrees=True).as_matrix(),atol=1e-5)
+        if R2:
+            link=bpy.data.objects['BP : tail_link']
+            assert np.allclose(np.array(link.matrix_world.translation)*1000,integrated.translation(w),atol=1e-5)
+            for pinion,rot in [('pinion_x',[yaw,-4*pitch,0]),('pinion_y',[yaw,pitch,-2*roll])]:
+                actual=np.array(bpy.data.objects['BP : '+pinion].matrix_world)
+                expected=Rotation.from_euler('ZXY',rot,degrees=True).as_matrix()
+                parent=Rotation.from_euler('ZX',[yaw,pitch if pinion=='pinion_y' else 0],degrees=True)
+                centre=PIVOT+parent.apply(origin[pinion]-PIVOT)
+                assert np.allclose(actual[:3,:3],expected,atol=1e-5)
+                assert np.allclose(actual[:3,3]*1000,centre,atol=5e-5)
     sc.frame_set(1)
     if '--render' in sys.argv:
         sc.render.filepath=str(OUT/(('oem-cut-' if OEM else 'cut-')+v+'.png'))

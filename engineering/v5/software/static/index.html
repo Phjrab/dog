@@ -49,6 +49,7 @@
       <a href="#devices"><svg><use href="#settings"/></svg>기기 관리</a>
     </nav>
     <span class="online"><i></i><span id="connected">로컬 서버 연결됨</span></span>
+    <button id="quick-stop" type="button" hidden>동작 정지</button>
   </div>
 </header>
 <main class="wrap">
@@ -89,8 +90,33 @@
   </section>
   <section id="devices" hidden>
     <div class="heading"><div><div class="date">말티즈 V5</div><h1>기기 관리</h1></div></div>
+    <article class="drive" aria-labelledby="drive-title">
+      <div class="row drive-title">
+        <h2 id="drive-title">머리와 꼬리 <span id="drive-mode">확인 중</span></h2>
+        <button id="drive-stop" type="button" disabled>동작 정지</button>
+      </div>
+      <p id="drive-state" role="status">모터 서비스 연결 상태를 확인하고 있어요.</p>
+      <div class="drive-actions" aria-label="한 번 실행할 동작">
+        <button data-motion="nod" disabled>끄덕이기</button>
+        <button data-motion="tilt" disabled>갸웃하기</button>
+        <button data-motion="turn" disabled>좌우 보기</button>
+        <button data-motion="wag" disabled>꼬리 흔들기</button>
+        <button data-motion="greet" disabled>귀가 인사</button>
+        <button data-motion="center" disabled>중립 맞춤</button>
+      </div>
+      <div class="row drive-details"><span id="drive-name">명령 대기</span><span id="drive-count"></span></div>
+      <progress id="drive-progress" max="1" value="0" aria-label="전송한 제어 명령의 비율"></progress>
+      <div class="drive-readings">
+        <div>끄덕임 <strong>—</strong><small>PWM 0</small></div>
+        <div>기울임 <strong>—</strong><small>PWM 1</small></div>
+        <div>좌우 <strong>—</strong><small>PWM 2</small></div>
+        <div>꼬리 <strong>—</strong><small>PWM 3</small></div>
+      </div>
+      <p class="drive-help"><a href="/static/r2.html" target="_blank" rel="noopener">3D로 여섯 동작 미리보기 ↗</a></p>
+      <p class="drive-help">표시값은 마지막 명령입니다. 실제 각도와 전류는 센서 연결 전입니다. 실물의 긴급 정지에는 물리 차단기를 사용하세요.</p>
+    </article>
     <div class="settings">
-      <article><h2>반려견 이름</h2><form id="rename"><input aria-label="반려견 이름" maxlength="12" required><button class="primary">저장</button></form><p>현재 버전은 인사 동작을 영상으로 보여 줘요. 서보와 배터리 상태는 연결되지 않았어요.</p></article>
+      <article><h2>반려견 이름</h2><form id="rename"><input aria-label="반려견 이름" maxlength="12" required><button class="primary">저장</button></form><p>오늘 화면의 영상 재생과 모터 동작은 따로 제어해요.</p></article>
       <article><h2>내 기기 <span id="devices-count"></span></h2><p id="session-status"></p><div class="actions"><button class="tint" id="new-code">연결 번호 발급</button><button class="plain" id="logout">이 기기 연결 해제</button></div></article>
       <article><h2>귀가 감지</h2><p id="ble-line"></p><p id="phone-line"></p><div class="actions"><button class="tint" id="new-token">휴대폰 자동화 연결</button><button class="plain" id="revoke" hidden>키 폐기</button></div></article>
       <article><h2>서버 상태</h2><p id="metrics"></p><p>로봇 전원과 관련된 수치는 전원 관리 보드 연결 후 확인할 수 있어요.</p></article>

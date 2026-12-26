@@ -1,0 +1,10 @@
+{
+  "model": "E1-MG92B",
+  "interlock_tested": false,
+  "axes": {
+    "pitch": {"verified": false, "center_us": 1500, "min_us": 1320, "max_us": 1680, "us_per_motor_deg": 6.0, "direction": -1},
+    "roll":  {"verified": false, "center_us": 1500, "min_us": 1360, "max_us": 1640, "us_per_motor_deg": 6.0, "direction": -1},
+    "yaw":   {"verified": false, "center_us": 1500, "min_us": 1400, "max_us": 1600, "us_per_motor_deg": 6.0, "direction": 1},
+    "tail":  {"verified": false, "center_us": 1500, "min_us": 1400, "max_us": 1600, "us_per_motor_deg": 6.0, "direction": 1}
+  }
+}

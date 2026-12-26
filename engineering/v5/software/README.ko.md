@@ -1,5 +1,7 @@
 # 모모 · 말티즈 V5 대시보드
 
+[3D로 여섯 동작 보기](static/r2.html) · [모터 연결과 시험](drive/README.ko.md) · [Pico 펌웨어와 핀 배치](firmware/README.ko.md) · [기기 관리 화면](drive/desktop.png)
+
 [PC 화면](dashboard-desktop.png) · [휴대폰 화면](dashboard-mobile.png) · [7초 인사 렌더](../outputs/greeting.mp4)
 
 **집에서 사용하는 단일 가구용 서버**다. Jetson에 실행하면 휴대폰과 PC가 같은 추억을 공유한다. 시연 화면의 반려견 이름 ‘솜이’는 바꿀 수 있다. 캡처에는 테스트용 사진과 메모가 들어 있다. 새 서버의 추억 보관함은 비어 있다.
@@ -14,10 +16,10 @@ Linux 또는 macOS에서 Python 3.10 이상을 사용한다. 프로젝트 루트
 cd engineering/v5/software
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-./run-local.command
+./run-simulation.command
 ```
 
-터미널에 표시된 8자리 번호를 같은 컴퓨터의 [관리 화면](http://127.0.0.1:8765/)에 입력한다. 이 실행 방식은 해당 컴퓨터에서만 접속 가능하다. 번호는 한 번만 유효하고 10분 또는 오입력 5회 후 만료된다. 새 번호가 필요하면 같은 폴더의 별도 터미널에서 `.venv/bin/python server.py pair`를 실행한다. 서버는 Ctrl+C로 종료한다.
+이 명령은 하드웨어를 열지 않고 모터 시뮬레이션과 로컬 웹 서버를 함께 실행한다. 웹만 실행하려면 `./run-local.command`를 사용한다. 터미널에 표시된 8자리 번호를 같은 컴퓨터의 [관리 화면](http://127.0.0.1:8765/)에 입력한다. 이 실행 방식은 해당 컴퓨터에서만 접속 가능하다. 번호는 한 번만 유효하고 10분 또는 오입력 5회 후 만료된다. 새 번호가 필요하면 같은 폴더의 별도 터미널에서 `.venv/bin/python server.py pair`를 실행한다. 서버는 Ctrl+C로 종료한다.
 
 ### 집 안에서 휴대폰과 PC 연결하기
 
@@ -39,7 +41,7 @@ python3 -m venv .venv
 - 브라우저에서 지원하는 경우 음량 버튼으로 기기 내 한국어 음성을 재생한다. 응답은 등록된 문구를 제목·메모 검색과 정해진 표현으로 조합한다. 사진 속 인물 인식이나 클라우드 AI 호출은 없다.
 - **다녀왔어**를 누르거나 아래 휴대폰·BLE 입력이 들어오면 귀가 상태와 저장된 추억 한 건이 표시된다. 오늘 화면이 열려 있으면 머리와 꼬리 [렌더 영상](../outputs/greeting.mp4)을 재생한다. 화면은 5초마다 갱신한다. 브라우저가 자동 재생을 제한할 때는 ‘인사 동작 보기’를 누른다. 외출 후 다시 들어올 때만 재인사한다.
 - **기기 관리**에서 이름, 연결 기기 수, 저장 공간, BLE 수신기 동작 여부를 확인한다. Jetson의 CPU 온도는 Linux에서 해당 센서를 읽을 수 있을 때만 표시한다. [NVIDIA의 센서 구분](https://docs.nvidia.com/jetson/archives/r36.5/DeveloperGuide/SD/PlatformPowerAndPerformance/JetsonOrinNanoSeriesJetsonOrinNxSeriesAndJetsonAgxOrinSeries.html)과 [Linux 열 센서 단위](https://docs.kernel.org/5.10/driver-api/thermal/sysfs-api.html)를 따랐다.
-- 이 버전의 제어는 관리 데이터와 화면 반응까지다. 실제 서보, 배터리, 충전기나 로봇 스피커를 구동하지 않는다. 외부 접속, 테스트 데이터, 인증서, BLE 식별자는 기본으로 설정되어 있지 않다.
+- 기기 관리의 **머리와 꼬리**에서 [별도 모터 서비스](drive/README.ko.md)에 동작과 정지를 요청한다. 영상만 재생해도 모터는 움직이지 않는다. 실물은 Jetson의 일회 허용과 외부 하드웨어 인터록이 필요하다. 배터리·충전기 제어와 로봇 스피커는 아직 구현하지 않았다. 외부 접속, 테스트 데이터, 인증서, BLE 식별자는 기본으로 설정되어 있지 않다.
 
 ## 귀가 감지 선택지
 
@@ -73,4 +75,4 @@ python3 -m venv .venv
 .venv/bin/python -B -m unittest -v
 ```
 
-macOS에서 Python 3.13, Flask 3.1.3, Pillow 12.3.0, Gunicorn 26.2.0, Bleak 3.1.0으로 검증했다. 임시 DB에서 세션·만료·기기 수·사진·회상·자동화 키·BLE 신호 판정·영상 범위 요청·온도 파일 입력을 포함한 테스트 10개가 통과했다. 로컬 HTTPS 로그인과 상태 조회, Chrome의 320~1,340px 일곱 화면 폭, 사진 업로드와 7초 MP4 재생·정지를 확인했다. 실제 Jetson과 휴대폰 가정망, BLE 태그, 개인 음성 엔진, 물리 동작은 아직 현물 검증 전이다.
+macOS에서 Python 3.13, Flask 3.1.3, Pillow 12.3.0, Gunicorn 26.2.0, Bleak 3.1.0으로 검증했다. 임시 DB에서 세션·만료·기기 수·사진·회상·자동화 키·BLE 신호 판정·영상 범위 요청·온도 파일 입력을 포함한 테스트 10개와 모터·통신 테스트 15개가 통과했다. 로컬 HTTPS 로그인과 상태 조회, Chrome의 320~1,340px 일곱 화면 폭, 사진 업로드와 7초 MP4 재생·정지를 확인했다. 실제 Jetson과 휴대폰 가정망, BLE 태그, 개인 음성 엔진, 물리 동작은 아직 현물 검증 전이다.

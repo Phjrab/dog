@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 548" font-family="Apple SD Gothic Neo, Noto Sans KR, sans-serif"><rect width="1200" height="548" fill="#f4f7f6"/>
+<text x="42" y="52" fill="#153432" font-size="30" font-weight="750">B′  /  E1     Pico R3와 72 × 36 mm 전원 보드</text>
+<text x="950" y="50" fill="#a83724" font-size="19" font-weight="700">설계 검토용  ·  제작 보류</text>
+<text x="42" y="84" fill="#153432" font-size="17" font-weight="500">위에서 본 모습     +X →      +Y ↑       단위 mm       연회색은 플러그 몰드 가정,  점선 원은 나사 작업 공간</text>
+<text x="44" y="133" fill="#153432" font-size="22" font-weight="700">01   중앙 저상 실장</text>
+<rect x="64.4" y="164.2" width="403.2" height="201.6" fill="#d7e7e3" stroke="#345b57" stroke-width="1.5" fill-opacity="1"/>
+<rect x="123.20000000000002" y="206.2" width="285.59999999999997" height="117.6" fill="#176e63" stroke="#345b57" stroke-width="1.5" fill-opacity="1"/>
+<rect x="384.71999999999997" y="243.72" width="31.359999999999996" height="42.559999999999995" fill="#fff" stroke="#345b57" stroke-width="1.5" fill-opacity="1"/>
+<rect x="416.08" y="231.4" width="112.0" height="67.19999999999999" fill="#e0e5e7" stroke="#345b57" stroke-width="1.5" fill-opacity="1"/>
+<rect x="416.08" y="231.4" width="51.519999999999996" height="67.19999999999999" fill="#e46a47" stroke="#a83724" stroke-width="1.5" fill-opacity="1"/>
+<circle cx="86.80000000000001" cy="343.4" r="19.599999999999998" fill="none" stroke="#70461f" stroke-width="1.5" stroke-dasharray="4"/>
+<circle cx="86.80000000000001" cy="343.4" r="7.839999999999999" fill="white" stroke="#70461f" stroke-width="1.5" stroke-dasharray="0"/>
+<circle cx="86.80000000000001" cy="186.60000000000002" r="19.599999999999998" fill="none" stroke="#70461f" stroke-width="1.5" stroke-dasharray="4"/>
+<circle cx="86.80000000000001" cy="186.60000000000002" r="7.839999999999999" fill="white" stroke="#70461f" stroke-width="1.5" stroke-dasharray="0"/>
+<circle cx="445.2" cy="343.4" r="19.599999999999998" fill="none" stroke="#70461f" stroke-width="1.5" stroke-dasharray="4"/>
+<circle cx="445.2" cy="343.4" r="7.839999999999999" fill="white" stroke="#70461f" stroke-width="1.5" stroke-dasharray="0"/>
+<circle cx="445.2" cy="186.60000000000002" r="19.599999999999998" fill="none" stroke="#70461f" stroke-width="1.5" stroke-dasharray="4"/>
+<circle cx="445.2" cy="186.60000000000002" r="7.839999999999999" fill="white" stroke="#70461f" stroke-width="1.5" stroke-dasharray="0"/>
+<text x="159.0" y="270" fill="white" font-size="20" font-weight="700">Pico R3    ·    51 × 21</text>
+<text x="44" y="408" fill="#a83724" font-size="20" font-weight="700">몰드와 기판이 9.2 mm 구간에서 겹침</text>
+<text x="44" y="440" fill="#153432" font-size="17" font-weight="500">모판과 중첩량 175.54 mm³</text>
+<text x="629" y="133" fill="#153432" font-size="22" font-weight="700">02   우측 끝 실장  /  좌측 대칭 가능</text>
+<rect x="649.4" y="164.2" width="403.2" height="201.6" fill="#d7e7e3" stroke="#345b57" stroke-width="1.5" fill-opacity="1"/>
+<rect x="767.0" y="206.2" width="285.59999999999997" height="117.6" fill="#176e63" stroke="#345b57" stroke-width="1.5" fill-opacity="1"/>
+<rect x="1028.52" y="243.72" width="31.359999999999996" height="42.559999999999995" fill="#fff" stroke="#345b57" stroke-width="1.5" fill-opacity="1"/>
+<rect x="1059.8799999999999" y="231.4" width="112.0" height="67.19999999999999" fill="#e0e5e7" stroke="#345b57" stroke-width="1.5" fill-opacity="1"/>
+<circle cx="671.8" cy="343.4" r="19.599999999999998" fill="none" stroke="#70461f" stroke-width="1.5" stroke-dasharray="4"/>
+<circle cx="671.8" cy="343.4" r="7.839999999999999" fill="white" stroke="#70461f" stroke-width="1.5" stroke-dasharray="0"/>
+<circle cx="671.8" cy="186.60000000000002" r="19.599999999999998" fill="none" stroke="#70461f" stroke-width="1.5" stroke-dasharray="4"/>
+<circle cx="671.8" cy="186.60000000000002" r="7.839999999999999" fill="white" stroke="#70461f" stroke-width="1.5" stroke-dasharray="0"/>
+<circle cx="1030.2" cy="343.4" r="19.599999999999998" fill="none" stroke="#70461f" stroke-width="1.5" stroke-dasharray="4"/>
+<circle cx="1030.2" cy="343.4" r="7.839999999999999" fill="white" stroke="#70461f" stroke-width="1.5" stroke-dasharray="0"/>
+<circle cx="1030.2" cy="186.60000000000002" r="19.599999999999998" fill="none" stroke="#70461f" stroke-width="1.5" stroke-dasharray="4"/>
+<circle cx="1030.2" cy="186.60000000000002" r="7.839999999999999" fill="white" stroke="#70461f" stroke-width="1.5" stroke-dasharray="0"/>
+<text x="802.8" y="270" fill="white" font-size="20" font-weight="700">Pico R3    ·    51 × 21</text>
+<text x="629" y="408" fill="#a83724" font-size="20" font-weight="700">USB 1.30 mm 돌출    ·    나사 여유 0 mm</text>
+<text x="629" y="440" fill="#153432" font-size="17" font-weight="500">인출에 필요한 보드 밖 거리 33.3 mm</text>
+<path d="M42 466H1158" stroke="#aac5bf"/>
+<text x="42" y="506" fill="#153432" font-size="19" font-weight="650">높이 한도 16     /     저상 실장 5.48     /     헤더 16.33, 플러그 상단 18.86     /     부품·케이블 실측 전</text>
+</svg>

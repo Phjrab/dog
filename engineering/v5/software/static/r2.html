@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모모 · R2 동작 검토</title>
+<link rel="stylesheet" href="r2.css">
+<script defer src="r2-model.js"></script>
+<script defer src="r2.js"></script>
+</head>
+<body>
+<main>
+<header><div><b>MOMO &nbsp;/&nbsp; E1-B′ &nbsp; R2</b><h1>머리와 꼬리의 움직임</h1></div><span>미리보기 전용 · 모터 연결 없음</span></header>
+<div class="grid">
+<section aria-label="3차원 모델">
+<nav aria-label="관찰 위치"><button data-view="cut" aria-pressed="true">절개</button><button data-view="body">내부</button><button data-view="head">목 기어</button><button data-view="tail">꼬리 링크</button><button data-view="full">외관</button></nav>
+<div class="scene"><canvas aria-label="드래그로 3D 모델 회전, 휠로 확대" tabindex="0"></canvas>
+<p id="error" hidden>3D 화면을 열 수 없습니다. WebGL 2를 지원하는 브라우저에서 열거나 R2 Blender 파일을 사용하세요.</p>
+<div class="zoom"><button id="out" aria-label="축소">−</button><button id="reset">시점 복원</button><button id="in" aria-label="확대">+</button></div></div>
+<div class="caption"><span id="description"></span><span>드래그로 회전</span></div>
+</section>
+<aside>
+<div class="title"><b>동작 선택</b><small>50 Hz</small></div>
+<div class="actions"><button data-action="greet" aria-pressed="true">귀가 인사</button><button data-action="nod">끄덕임</button><button data-action="tilt">갸웃하기</button><button data-action="turn">좌우 보기</button><button data-action="wag">꼬리 흔들기</button><button data-action="center">중립</button></div>
+<div class="title"><b>관절 지령</b><small>예시 PWM</small></div>
+<table><tbody>
+<tr><th>끄덕임</th><td></td><td></td></tr>
+<tr><th>기울임</th><td></td><td></td></tr>
+<tr><th>좌우</th><td></td><td></td></tr>
+<tr><th>꼬리</th><td></td><td></td></tr>
+</tbody></table>
+<div class="title"><b id="time"></b><small id="count"></small></div>
+<input type="range" min="0" value="0" step="1" aria-label="프레임">
+<div class="transport"><button id="prev" aria-label="이전 프레임">−1</button><button id="play">재생</button><button id="next" aria-label="다음 프레임">+1</button>
+<select aria-label="재생 속도"><option value="1">1×</option><option value="0.5">½×</option><option value="0.25">¼×</option></select></div>
+</aside>
+</div>
+<footer>조립 검사용 CAD와 4색 외피를 사용합니다. 표시값은 제어기 목표이며 실제 각도와 부하는 측정 전입니다. Jetson은 장착 공간으로 표시합니다.</footer>
+</main>
+</body>
+</html>

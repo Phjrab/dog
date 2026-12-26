@@ -15,6 +15,7 @@ from flask import Flask, Response, abort, jsonify, request, send_file
 from PIL import Image, ImageOps
 from werkzeug.exceptions import HTTPException
 
+from drive.ipc import call as drive_call, Refused, ACTIONS
 from store import (MAX_MEMORIES, SESSION_SECONDS, PUBLIC_KEYS, connect, init, digest,
                    get, put, issue_pairing, pair, cards, presence, recall)
 
@@ -181,6 +182,24 @@ def create_app(home=None, origin=None, output=None):
             data['devices'] = db.execute('SELECT COUNT(*) FROM sessions WHERE expires>?',
                                          (int(time.time()),)).fetchone()[0]
             return jsonify(data)
+
+    @app.get('/api/drive')
+    def drive_state():
+        return jsonify(drive_call(path))
+
+    @app.post('/api/drive')
+    def drive_command():
+        data = payload()
+        action = data.get('action')
+        try:
+            if action == 'stop' and set(data) == {'action'}:
+                return jsonify(drive_call(path, 'stop'))
+            if (action in ACTIONS and set(data) == {'action', 'ticket'}
+                    and type(data['ticket']) is str and len(data['ticket']) == 24):
+                return jsonify(drive_call(path, 'play', action=action, ticket=data['ticket'])), 202
+        except Refused as error:
+            abort(409, str(error))
+        abort(400, '허용된 동작을 선택하세요.')
 
     @app.post('/api/name')
     def name():
