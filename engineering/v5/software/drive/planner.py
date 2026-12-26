@@ -125,6 +125,10 @@ def plan(axes, action):
             'wag': ('tail', 5, (0, 1, -1, 1, -1, 0), .54)
         }[action]
         poses = single(axis, amp, knots, sec)
+    return preflight(axes, action, poses)
+
+
+def preflight(axes, action, poses):
     # Brief neutral lead-in and dwell. Never stretch or clip just one joint.
     sequence = [frame(axes, p) for p in [ZERO]*12 + list(poses) + [ZERO]*15]
     previous = sequence[0]
@@ -141,3 +145,26 @@ def plan(axes, action):
 
 def library(axes):
     return {action:plan(axes, action) for action in ACTIONS}
+
+
+def reaction(axes, action, pitch=0., yaw=0.):
+    """Two bounded sensor gestures. These names are deliberately absent from ACTIONS."""
+    if action == 'look' and abs(pitch) <= 2 and abs(yaw) <= 4:
+        target = (pitch, 0., yaw, 0.)
+        steps = [(target, .56), (target, .36), (ZERO, .56)]
+    elif action == 'pet' and pitch == yaw == 0:
+        # No nod toward the hand. Small roll and two tail reversals once released.
+        steps = [((0., 1.2, 0., 3.), .54), ((0., 1.2, 0., -3.), .52),
+                 ((0., .6, 0., 3.), .52), (ZERO, .52)]
+    else:
+        raise ValueError('허용되지 않은 센서 동작 또는 범위입니다.')
+    previous = ZERO
+    poses = []
+    for target, seconds in steps:
+        n = round(seconds * HZ)
+        for k in range(n):
+            t = k / n
+            fraction = t**3 * (10 - 15*t + 6*t*t)
+            poses.append(tuple(a + (b-a)*fraction for a,b in zip(previous, target)))
+        previous = target
+    return preflight(axes, action, poses + [ZERO])

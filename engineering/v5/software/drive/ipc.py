@@ -47,6 +47,9 @@ def call(db, command='status', **fields):
             write(sock, dict(command=command, **fields))
             result = message(sock)
     except (OSError, ValueError):
+        if command == 'senses':
+            from senses import offline
+            return offline()
         if command == 'status':
             return dict(OFFLINE)
         raise Refused('모터 서비스가 응답하지 않아요. 실기에서는 물리 차단기를 사용하세요.') from None
@@ -59,6 +62,12 @@ def dispatch(control, data):
     cmd = data.get('command')
     if cmd in ('status', 'stop') and len(data) == 1:
         return control.status() if cmd == 'status' else control.stop()
+    if cmd == 'senses' and len(data) == 1:
+        return control.senses.status()
+    if cmd == 'touch' and len(data) == 1:
+        return control.senses.demo('pet')
+    if cmd == 'face' and set(data) == {'command', 'x', 'y'}:
+        return control.senses.demo('look', data['x'], data['y'])
     if cmd == 'allow' and set(data) == {'command', 'source', 'seconds'}:
         return control.allow(data['source'], data['seconds'])
     if cmd == 'play' and set(data) == {'command','action','ticket'} and data['action'] in ACTIONS:

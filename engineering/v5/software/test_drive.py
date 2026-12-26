@@ -254,8 +254,14 @@ class Firmware(unittest.TestCase):
         proc = subprocess.Popen(cmd,stdin=master,stdout=master)
         self.addCleanup(proc.wait,2)
         self.addCleanup(proc.terminate)
-        # Allow the OS to start the just-compiled child before measuring USB deadlines.
-        time.sleep(.35)
+        # Wait for explicit simulator startup before measuring USB deadlines. Cold
+        # executable verification on macOS can take seconds. No real USB retries.
+        link.port.write(packet('D,0'))
+        link.port.timeout = 6.
+        try:
+            ack(link.port.readline(64), 0, 'DISARMED')
+        finally:
+            link.port.timeout = 0
         return link
 
     def test_physical_gate(self):
@@ -278,6 +284,26 @@ class Firmware(unittest.TestCase):
         with self.assertRaisesRegex(LinkFault,'STEP'):
             link.send('P',(1521,)*4)
         link.send('D')
+
+    def test_face_event_through_firmware(self):
+        from senses.filters import profile
+        config = dict(profile(),camera_verified=True)
+        control = Controller(self.start(),PLANS,axes=AX,config=config,camera=True)
+        self.addCleanup(control.close)
+        def sample():
+            control.senses.sample('look',(.78,.31),time.monotonic())
+        sample()
+        control.allow('look',5)
+        for _ in range(3):
+            sample()
+        deadline = time.monotonic()+4
+        while control.worker.is_alive() and time.monotonic() < deadline:
+            sample()
+            time.sleep(.08)
+        self.assertEqual(control.action,'look')
+        self.assertEqual(control.result,'done',control.status())
+        self.assertEqual(control.done,102)
+        self.assertEqual(control.permit,'')
 
     def test_whole_gesture(self):
         control = Controller(self.start(),PLANS)

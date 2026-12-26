@@ -19,3 +19,11 @@ Maltese-R2-Orin.blend
 **/verified-calibration.json
 drive.sock
 drive.lock
+*.gguf
+ggml-*.bin
+*.sock
+*.env
+.env*
+meshy.new
+**/sensor-profile.json
+node_modules/

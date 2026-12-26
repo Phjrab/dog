@@ -1,0 +1,13 @@
+profile,joint,group,housing_to_shoe_mm,intersection_mm3,unadapted_mm,unadapted_mm3,adapted_mm,adapted_mm3
+maltese,H,head,0.2,0.0,0.248512,0.0,0.248512,0.0
+maltese,T,tail,0.2,0.0,0.311506,0.0,0.311506,0.0
+maltese,C-front-L,fixed,0.2,0.0,0.47072,0.0,0.47072,0.0
+maltese,C-front-R,fixed,0.2,0.0,0.461978,0.0,0.461978,0.0
+maltese,C-rear-L,fixed,0.2,0.0,0.604082,0.0,0.604082,0.0
+maltese,C-rear-R,fixed,0.2,0.0,0.604772,0.0,0.604772,0.0
+wide-x104,H,head,0.2,0.0,0.270613,0.0,0.250478,0.0
+wide-x104,T,tail,0.2,0.0,0.338099,0.0,0.315875,0.0
+wide-x104,C-front-L,fixed,0.2,0.0,0.0,51.2901583,0.357098,0.0
+wide-x104,C-front-R,fixed,0.2,0.0,0.0,51.3195737,0.364868,0.0
+wide-x104,C-rear-L,fixed,0.2,0.0,0.0,0.0033457,0.597494,0.0
+wide-x104,C-rear-R,fixed,0.2,0.0,0.0,0.0019722,0.60013,0.0

@@ -1,0 +1,61 @@
+.tabs,.chat-meta,#chat-options,.inline-check,.sense,.filters,.attachment,.order,.pick{display:flex;align-items:center}
+.tabs{background:#f0f4f1;border-radius:13px;padding:4px;gap:4px}
+.tabs button{padding:9px 12px;border-radius:10px;font-size:14px;color:#4b625d}
+.tabs [aria-pressed=true]{background:white;box-shadow:0 1px 4px #12362319;color:var(--teal)}
+.chat-meta,#chat-options{justify-content:space-between;gap:10px;color:#506962;font-size:13px}
+.chat-meta button{font-size:13px;color:var(--muted)}
+#last-question{font-size:15px;line-height:1.5;margin-left:auto;background:var(--teal);color:white;border-radius:16px 3px 16px 16px;padding:10px 14px;max-height:95px;overflow:auto}
+.inline-check{gap:7px;font-size:14px;cursor:pointer}
+.inline-check input{width:17px;height:17px;flex-shrink:0;accent-color:var(--teal);margin:0}
+#mic,.pick{height:36px;cursor:pointer;font-size:14px}
+.sense{gap:24px;margin-top:18px;padding:18px 23px}
+.sense-copy{min-width:0;flex:1}
+.sense-copy h2{font-size:18px}
+.sense-copy p,.hint,.studio-form p,.studio-form small{font-size:14px;color:#4e6962;line-height:1.55}
+.sense-copy p{margin-top:3px}
+.sense-copy small{color:var(--teal)}
+#gaze{width:156px;display:block;border-radius:17px;background:#e4f1eb;cursor:crosshair}
+#gaze[aria-disabled=true]{cursor:default}
+.filters{gap:9px;margin-bottom:18px}
+.filters #search{margin:0;flex:1}
+select{font:inherit;border:1px solid var(--line);padding:0 12px;height:46px;color:var(--ink);border-radius:13px;min-width:0;background:#fff}
+.studio-grid{align-items:start;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.studio-form,#change{display:grid;grid-template-columns:minmax(0,1fr);gap:15px}
+.notice{background:#fbf4e8;color:#705329;border-radius:14px;padding:15px;font-size:14px}
+.notice p{color:#735938;margin-block:6px 12px}
+.pick{position:relative;overflow:hidden;min-height:44px}
+.pick input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.glb-pane .row{margin:17px 0 6px;gap:8px;font-size:15px}
+.glb-pane .actions{margin-top:16px}
+#model-stage{position:relative;background:radial-gradient(ellipse,#fcfaf3,#e0ebe5);border-radius:16px;overflow:hidden;aspect-ratio:1.24}
+#model-stage img,#avatar-canvas{position:absolute;width:100%;height:100%;object-fit:cover;inset:0}
+#avatar-canvas{touch-action:none;cursor:grab}
+.attachment{display:flex;gap:10px;min-width:0;font-size:14px;margin-bottom:8px}
+.attachment video,.attachment img{position:static;width:58px;height:58px;border-radius:10px;object-fit:cover}
+.attachment>div:first-of-type{flex:1;min-width:0}
+.attachment small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;color:var(--muted)}
+.attachment input{padding:6px 9px;margin-top:5px;border-radius:10px;font-size:14px}
+.attachment .plain{padding:0 12px;font-size:18px;height:35px}
+.order{gap:5px}
+#memory-film{position:static;object-fit:contain;width:100%;height:auto;max-height:45vh;background:#0c1a18;border-radius:15px}
+#file-preview:empty,#angle-list:empty{display:none}
+progress{width:100%;accent-color:var(--teal)}
+#detail .actions button{padding-inline:12px;font-size:14px}
+@media(max-width:1050px){nav a{padding-inline:10px}nav a svg{display:none}.online{font-size:11px}}
+@media(max-width:850px){.studio-grid{grid-template-columns:minmax(0,1fr)}.online{display:none}}
+@media(max-width:780px){
+  nav a{padding:8px 4px;min-width:0;font-size:12px;flex:1}
+  nav a svg{display:block}
+  .online{display:flex}
+  .sense{display:grid;grid-template-columns:96px 1fr;gap:10px 15px;padding:15px}
+  .sense-copy{grid-area:1/2/3/3}.sense-copy p,.sense-copy small{font-size:13px}
+  #gaze{width:96px;border-radius:11px}
+  #pet{height:34px;font-size:12px;padding:0 6px}#pet svg{width:15px}
+  .filters{display:grid;grid-template-columns:1fr 1fr auto;gap:6px}
+  .filters #search{grid-column:1/-1}
+  .filters select,.filters button{font-size:13px;padding:0 6px;height:39px}
+  .glb-pane,.studio-form{padding:16px}
+  #model-stage{aspect-ratio:1/1}
+  .modal-pad{padding:19px}
+  .tabs button{padding-inline:9px}
+}

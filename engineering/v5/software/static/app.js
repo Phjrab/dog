@@ -19,6 +19,7 @@ function connected(ok) {
   text('#connected', ok ? '로컬 서버 연결됨' : '연결 끊김')
 }
 function clearSession() {
+  window.dispatchEvent(new Event('momo-logout'))
   data = undefined
   revision++
   driveVersion++
@@ -41,7 +42,7 @@ function clearSession() {
 }
 async function api(url, body, method = body===undefined ? 'GET':'POST') {
   const options = {method,headers:{'X-Maltese-UI':'1'},cache:'no-store'}
-  if(body instanceof FormData) options.body = body
+  if(body instanceof Blob || body instanceof FormData) options.body = body
   else if(body !== undefined) {
     options.headers['Content-Type'] = 'application/json'
     options.body = JSON.stringify(body)
@@ -68,7 +69,7 @@ function on(selector,event,fn) {
   })
 }
 function navigate() {
-  const page = ['today','memories','devices'].includes(location.hash.slice(1)) ? location.hash.slice(1):'today'
+  const page = ['today','memories','devices','studio'].includes(location.hash.slice(1)) ? location.hash.slice(1):'today'
   $$('main>section').forEach(s => s.hidden=s.id!==page)
   $$('nav a').forEach(a => {
     if(a.hash==='#'+page) a.setAttribute('aria-current','page')
@@ -76,13 +77,14 @@ function navigate() {
   })
   if(page!=='today') video.pause()
   window.scrollTo(0,0)
+  window.dispatchEvent(new Event('momo-page'))
 }
 window.addEventListener('hashchange', navigate)
 function dialog(page,title) {
-  for(const id of ['detail','upload','secret']) $('#'+id).hidden = page!==id
+  for(const id of ['detail','upload','secret','change']) $('#'+id).hidden = page!==id
   text('#modal-title',title)
   text('#form-error','')
-  modal.showModal()
+  if(!modal.open)modal.showModal()
 }
 on('#close-dialog','click',()=>modal.close())
 on('#modal','close',()=>{
@@ -99,7 +101,12 @@ function detail(id) {
   if(!shown) return
   $('#photo').hidden = !shown.photo
   if(shown.photo) $('#photo').src = '/api/memories/'+shown.id+'/photo'
-  text('#photo-day',readableDate(shown.day))
+  const film=$('#memory-film')
+  film.pause()
+  film.hidden=!shown.duration
+  if(shown.duration)film.src='/api/memories/'+shown.id+'/video'
+  else film.removeAttribute('src')
+  text('#photo-day',readableDate(shown.day)+(shown.duration?' · 영상 '+shown.duration+'초':''))
   text('#photo-note',shown.note)
   $('#photo-note').hidden=!shown.note
   dialog('detail',shown.title)
@@ -127,7 +134,7 @@ function list(selector, items) {
   for(const m of items){
     const b=node('button','','memory')
     let image
-    if(m.photo) {
+    if(m.photo||m.duration) {
       image=node('img','')
       image.src='/api/memories/'+m.id+'/photo?size=small'
       image.alt=''
@@ -137,16 +144,28 @@ function list(selector, items) {
       image.innerHTML='<svg><use href="#heart"/></svg>'
     }
     const info=node('div','','info')
-    info.append(node('strong',m.title),node('span',m.note || '사진 한 장'),node('small',readableDate(m.day)))
+    info.append(node('strong',m.title),node('span',(m.duration?'▶ '+m.duration+'초  ':'')+(m.note || (m.photo?'사진':m.duration?'동영상':'메모'))),node('small',readableDate(m.day)))
     b.append(image,info)
     b.onclick=()=>detail(m.id)
     container.append(b)
   }
 }
-function search(){
-  const q=$('#search').value.trim().toLowerCase()
-  list('#shelf',data.memories.filter(m=>(m.title+' '+m.note).toLowerCase().includes(q)))
+function matches(){
+  const q=$('#search').value.trim().toLowerCase(),filter=$('#kind').value,month=$('#month').value
+  return data.memories.filter(m=>(!filter || filter===(m.duration?'video':m.photo?'photo':'note'))
+    && m.day.startsWith(month) && (m.title+' '+m.note+' '+m.day).toLowerCase().includes(q))
 }
+function search(){
+  const month=$('#month'),prior=month.value
+  month.replaceChildren(new Option('전체 기간',''))
+  for(const ym of new Set(data.memories.map(m=>m.day.slice(0,7))))month.add(new Option(ym,ym))
+  month.value=Array.from(month.options).some(o=>o.value===prior)?prior:''
+  const items=matches()
+  $('#watch-all').disabled=!items.length
+  list('#shelf',items)
+}
+on('#kind','change',search)
+on('#month','change',search)
 on('#search','input',search)
 function reply(message,id){
   text('#reply-text',message)
@@ -175,9 +194,11 @@ function draw(prev){
   const when=new Date(Number(data.changed)*1000)
   text('#last-seen',data.source?who[data.source]+' · '+when.toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'첫 인사를 건네 보세요.')
   if(first||prev.message!==data.message||prev.name!==data.name||prev.highlight!==data.highlight){
+    if(!first)window.dispatchEvent(new Event('momo-clear-talk'))
     reply(data.message||('안녕! '+data.name+'입니다. 함께 보낸 날 중에 어떤 순간이 떠오르세요?'),data.highlight)
   }
   if(first || JSON.stringify(prev.memories)!==JSON.stringify(data.memories)){
+    if(!first)window.dispatchEvent(new CustomEvent('momo-archive',{detail:prev.memories}))
     text('#count','함께한 순간 '+data.memories.length+'개')
     list('#recent',data.memories.slice(0,3))
     search()
@@ -255,12 +276,8 @@ async function recall(params){
   await refresh()
   if(!data)return
   reply(result.reply,result.id)
-  if(result.id)play(true)
+  if(result.id)detail(result.id)
 }
-on('#ask','submit',async()=>{
-  await recall({query:$('#ask input').value.trim()})
-  $('#ask').reset()
-})
 on('#remember','click',()=>recall({}))
 on('#speak','click',()=>{
   const speaker=window.speechSynthesis
@@ -273,31 +290,8 @@ on('#speak','click',()=>{
   speaker.speak(speech)
 })
 window.speechSynthesis?.getVoices()
-$$('[data-add]').forEach(button=>button.onclick=()=>{
-  $('#upload').reset()
-  const now=new Date()
-  $('#upload [name=day]').value=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
-  text('#file-label','사진 한 장 선택')
-  dialog('upload','추억 추가')
-})
-on('#upload [name=photo]','change',e=>text('#file-label',e.target.files[0]?.name||'사진 한 장 선택'))
-on('#upload','submit',async()=>{
-  const form=$('#upload')
-  if(form.photo.files[0]?.size>8*1024*1024)throw Error('사진은 8MB 이하로 골라 주세요.')
-  const button=$('#upload button')
-  button.disabled=true
-  try{
-    const result=await api('memories', new FormData(form))
-    if(!result)return
-    modal.close()
-    $('#search').value=''
-    await refresh()
-    toast('추억을 보관함에 담았어요.')
-  }finally{button.disabled=false}
-})
-on('#retell','click',()=>recall({id:shown.id}))
 on('#erase','click',async()=>{
-  if(!confirm('이 추억과 사진을 보관함에서 삭제할까요?'))return
+  if(!confirm('이 추억과 첨부 파일을 보관함에서 삭제할까요?'))return
   await api('memories/'+shown.id,undefined,'DELETE')
   modal.close()
   await refresh()

@@ -41,6 +41,9 @@ def init(root=None):
             CREATE TABLE IF NOT EXISTS memories(
               id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, note TEXT NOT NULL,
               day TEXT NOT NULL, photo BLOB, thumb BLOB);
+            CREATE TABLE IF NOT EXISTS media(
+              memory INTEGER PRIMARY KEY REFERENCES memories(id) ON DELETE CASCADE,
+              fingerprint TEXT NOT NULL UNIQUE, video BLOB, duration INTEGER NOT NULL DEFAULT 0);
             INSERT OR IGNORE INTO settings VALUES('name','솜이'),('presence','unknown'),
               ('changed','0'),('highlight','0'),('ble_seen','0');
         """)
@@ -51,6 +54,7 @@ def init(root=None):
 @contextmanager
 def connect(path, write=False):
     db = sqlite3.connect(path, isolation_level=None, timeout=8)
+    db.execute("PRAGMA foreign_keys=ON")
     db.row_factory = sqlite3.Row
     try:
         db.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
@@ -85,7 +89,9 @@ def pair(db, code):
 
 def cards(db):
     return [dict(r) for r in db.execute(
-        'SELECT id, title, note, day, photo IS NOT NULL AS photo FROM memories ORDER BY id DESC')]
+        '''SELECT id,title,note,day,photo IS NOT NULL AS photo,
+           COALESCE(a.duration,0) AS duration FROM memories m
+           LEFT JOIN media a ON a.memory=m.id ORDER BY day DESC,id DESC''')]
 
 
 def recall(db, query='', memory_id=0):
@@ -113,7 +119,7 @@ def recall(db, query='', memory_id=0):
         return {'reply': '그 기억을 찾지 못했어요. 사진 제목이나 메모에 쓴 낱말을 말해 주세요.', 'id': 0}
     detail = item['note'][:96] + ('…' if len(item['note']) > 96 else '')
     text = f'“{item["title"]}” 기억나요? '
-    text += f'그때 이렇게 적어 줬어요. “{detail}”' if detail else '그날 찍은 사진을 같이 봐요.'
+    text += f'그때 이렇게 적어 줬어요. “{detail}”' if detail else ('그날의 영상을 같이 봐요.' if item['duration'] else '그날 찍은 사진을 같이 봐요.')
     return {'reply': text, 'id': item['id']}
 
 

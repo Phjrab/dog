@@ -1,22 +1,22 @@
 """Local home server. Run: python server.py [serve|pair|reset]."""
 import argparse
 import ipaddress
-import io
 import os
 import secrets
 import shutil
 import sys
 import time
-from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from flask import Flask, Response, abort, jsonify, request, send_file
-from PIL import Image, ImageOps
+import archive
+import local_ai
+import avatar
 from werkzeug.exceptions import HTTPException
 
 from drive.ipc import call as drive_call, Refused, ACTIONS
-from store import (MAX_MEMORIES, SESSION_SECONDS, PUBLIC_KEYS, connect, init, digest,
+from store import ( SESSION_SECONDS, PUBLIC_KEYS, connect, init, digest,
                    get, put, issue_pairing, pair, cards, presence, recall)
 
 HERE = Path(__file__).resolve().parent
@@ -43,29 +43,6 @@ def status(storage, proc=Path('/proc/device-tree/model'), thermal=Path('/sys/cla
                 temperature=temp, free_gb=round(shutil.disk_usage(storage).free / 10**9, 1))
 
 
-def image_bytes(upload):
-    """Decode and re-encode owner photos, dropping metadata and original filenames."""
-    if not upload or not upload.filename:
-        return None, None
-    if upload.stream.seek(0, 2) > 8*1024*1024:
-        abort(413)
-    upload.stream.seek(0)
-    def jpeg(image, edge):
-        image.thumbnail((edge, edge), Image.Resampling.LANCZOS)
-        buffer = io.BytesIO()
-        image.save(buffer, 'JPEG', quality=87, optimize=True)
-        return buffer.getvalue()
-    try:
-        with Image.open(upload.stream, formats=['JPEG', 'PNG', 'WEBP']) as img:
-            if img.width * img.height > 16_000_000 or getattr(img, 'is_animated', False):
-                abort(400, '1,600만 화소 이하의 정지 사진을 선택해 주세요.')
-            clean = ImageOps.exif_transpose(img).convert('RGB')
-            clean.info.clear()
-            return jpeg(clean, 1920), jpeg(clean, 420)
-    except (Image.DecompressionBombError, OSError, ValueError, SyntaxError):
-        abort(400, '읽을 수 있는 JPG, PNG, WebP 사진을 선택해 주세요.')
-
-
 def text_value(data, key, limit, mandatory=False):
     value = data.get(key, '')
     if not isinstance(value, str) or len(value) > limit or (mandatory and not value.strip()):
@@ -87,12 +64,19 @@ def create_app(home=None, origin=None, output=None):
     path = init(home)
     assets = Path(output or OUTPUT)
     app = Flask(__name__)
-    app.config['MAX_CONTENT_LENGTH'] = 9 * 1024 * 1024
+    app.config['MAX_CONTENT_LENGTH'] = 64 * 1024
+    app.config['MAX_FORM_MEMORY_SIZE'] = 256 * 1024
     app.config['MAX_FORM_PARTS'] = 8
     cookie = '__Host-maltese' if secure else 'maltese_local'
 
     @app.before_request
     def authenticate():
+        if request.endpoint=='add':
+            request.max_content_length=archive.VIDEO_LIMIT+archive.MIB
+        elif request.endpoint=='avatar_action':
+            request.max_content_length=avatar.MAX+archive.MIB
+        elif request.endpoint=='listen':
+            request.max_content_length=480000
         if request.host != allowed.netloc or request.scheme != allowed.scheme:
             abort(403, '등록된 서버 주소로 접속해 주세요.')
         if request.method not in ('GET', 'HEAD'):
@@ -117,17 +101,19 @@ def create_app(home=None, origin=None, output=None):
             'Cache-Control': 'private, no-store',
             'Content-Security-Policy': "default-src 'self'; base-uri 'none'; object-src 'none'; "
                                        "frame-ancestors 'none'; form-action 'self'; img-src 'self' blob:; "
-                                       "style-src 'self'; script-src 'self'; connect-src 'self'",
+                                       "style-src 'self'; script-src 'self'; connect-src 'self' blob:; media-src 'self' blob:",
             'X-Content-Type-Options': 'nosniff',
             'Referrer-Policy': 'no-referrer',
             'Cross-Origin-Resource-Policy': 'same-origin',
-            'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+            'Permissions-Policy': 'camera=(), microphone=(self), geolocation=()',
         })
+        if secure:
+            response.headers['Strict-Transport-Security']='max-age=86400'
         return response
 
     @app.errorhandler(HTTPException)
     def error(exc):
-        desc = '사진 용량이 커요. 8MB 이하로 줄여 주세요.' if exc.code == 413 else exc.description
+        desc = '요청이 너무 커요. 사진은 8 MiB, 영상은 64 MiB까지 가능해요.' if exc.code == 413 else exc.description
         return jsonify(error=desc), exc.code
 
     @app.get('/')
@@ -171,6 +157,13 @@ def create_app(home=None, origin=None, output=None):
         with connect(path, True) as db:
             return jsonify(code=issue_pairing(db))
 
+    @app.post('/api/revoke-others')
+    def revoke_others():
+        with connect(path,True) as db:
+            db.execute('DELETE FROM sessions WHERE token<>?',(digest(request.cookies[cookie]),))
+            put(db,phone_hash='',pair_hash='',pair_until=0,avatar_until=0)
+        return jsonify(ok=True)
+
     @app.get('/api/state')
     def state():
         with connect(path) as db:
@@ -178,7 +171,7 @@ def create_app(home=None, origin=None, output=None):
             data['ble'] = time.time() - int(data.pop('ble_seen')) < 16
             data['server'] = status(path.parent)
             data.update(phone=bool(get(db, 'phone_hash')), video=(assets/'greeting.mp4').is_file(),
-                        tls=secure, memories=cards(db))
+                        tls=secure, movie_upload=bool(archive.ffmpeg()), memories=cards(db))
             data['devices'] = db.execute('SELECT COUNT(*) FROM sessions WHERE expires>?',
                                          (int(time.time()),)).fetchone()[0]
             return jsonify(data)
@@ -250,22 +243,7 @@ def create_app(home=None, origin=None, output=None):
 
     @app.post('/api/memories')
     def add():
-        title = text_value(request.form, 'title', 56, True)
-        note = text_value(request.form, 'note', 480)
-        day = text_value(request.form, 'day', 10) or date.today().isoformat()
-        try:
-            day = date.fromisoformat(day).isoformat()
-        except ValueError:
-            abort(400, '날짜를 다시 확인해 주세요.')
-        photo, thumb = image_bytes(request.files.get('photo'))
-        if not (note or photo):
-            abort(400, '메모를 쓰거나 사진을 올려 주세요.')
-        with connect(path, True) as db:
-            if db.execute('SELECT COUNT(*) FROM memories').fetchone()[0] >= MAX_MEMORIES:
-                abort(409, '추억을 250개까지 보관할 수 있어요.')
-            cur = db.execute('INSERT INTO memories(title,note,day,photo,thumb) VALUES(?,?,?,?,?)',
-                             (title, note, day, photo, thumb))
-            return jsonify(id=cur.lastrowid), 201
+        return archive.add(path,text_value)
 
     @app.get('/api/memories/<int:number>/photo')
     def photo(number):
@@ -276,6 +254,20 @@ def create_app(home=None, origin=None, output=None):
                 abort(404)
             return Response(row[0], mimetype='image/jpeg')
 
+    @app.post('/api/memories/<int:number>/edit')
+    def edit_memory(number):
+        data=payload()
+        title=text_value(data,'title',56,True)
+        note=text_value(data,'note',480)
+        day=archive.date_input(text_value(data,'day',10,True))
+        with connect(path,True) as db:
+            if not db.execute('UPDATE memories SET title=?, note=?, day=? WHERE id=?',
+                              (title,note,day,number)).rowcount:
+                abort(404)
+            if get(db,'highlight')==str(number):
+                put(db,message='',highlight=0)
+        return jsonify(ok=True)
+
     @app.delete('/api/memories/<int:number>')
     def delete(number):
         with connect(path, True) as db:
@@ -284,6 +276,32 @@ def create_app(home=None, origin=None, output=None):
             if get(db, 'highlight') == str(number):
                 put(db, message='', highlight=0)
         return jsonify(ok=True)
+    @app.get('/api/senses')
+    def sensor_state():
+        return jsonify(drive_call(path,'senses'))
+
+    @app.post('/api/touch')
+    def touch():
+        if payload():
+            abort(400)
+        try:
+            return jsonify(drive_call(path,'touch'))
+        except Refused as exc:
+            abort(409,str(exc))
+
+    @app.post('/api/face')
+    def face():
+        params=payload()
+        if (set(params)!={'x','y'} or any(type(v) not in (float,int) or not 0<=v<=1 for v in params.values())):
+            abort(400)
+        try:
+            return jsonify(drive_call(path,'face',**params))
+        except Refused as exc:
+            abort(409,str(exc))
+
+    local_ai.attach(app,path)
+    archive.attach(app,path)
+    avatar.attach(app,path)
     return app
 
 
@@ -300,7 +318,7 @@ def run():
     if args.action == 'reset':
         with connect(path, True) as db:
             db.execute('DELETE FROM sessions')
-            put(db, phone_hash='', pair_hash='', pair_until=0)
+            put(db, phone_hash='', pair_hash='', pair_until=0, avatar_until=0)
         print('모든 기기 연결과 휴대폰 자동화 키를 해제했습니다. 추억은 그대로 유지됩니다.')
         return
     if args.action == 'pair':

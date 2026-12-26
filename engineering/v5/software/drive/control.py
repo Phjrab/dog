@@ -13,7 +13,7 @@ class Refused(ValueError):
 
 
 class Controller:
-    def __init__(self, link, plans, clock=time.monotonic):
+    def __init__(self, link, plans, clock=time.monotonic, **sensor_options):
         self.link, self.plans, self.clock = link, plans, clock
         self.lock = threading.RLock()
         self.cancel = threading.Event()
@@ -28,6 +28,8 @@ class Controller:
         self.closing = False
         try:
             link.send('D')
+            from senses import Senses
+            self.senses = Senses(self, **sensor_options)
         except Exception:
             link.close()
             raise
@@ -42,7 +44,8 @@ class Controller:
     def status(self):
         with self.lock:
             now = self.clock()
-            if self.link.hardware and self.permit and now >= self.expires:
+            if self.link.hardware and self.permit and (now >= self.expires or
+                    (self.permit in ('look', 'pet') and not self.senses.physical_ready(self.permit))):
                 self._reset_permit()
             ready = self.phase == 'idle' and now >= self.until and not self.closing
             manual = ready and self.permit in ('dashboard', 'simulation')
@@ -60,11 +63,13 @@ class Controller:
         with self.lock:
             if not self.link.hardware:
                 raise Refused('시뮬레이션은 별도 허용 없이 실행할 수 있어요.')
-            if (source not in ('dashboard','arrival') or type(seconds) is not int
-                    or not 1 <= seconds <= (30 if source == 'dashboard' else 3600)):
+            if (source not in ('dashboard','arrival','look','pet') or type(seconds) is not int
+                    or not 1 <= seconds <= {'dashboard':30,'arrival':3600,'look':10,'pet':10}[source]):
                 raise Refused('허용 대상과 시간을 확인하세요.')
             if self.closing or self.phase != 'idle' or self.clock() < self.until:
                 raise Refused('정지 상태와 동작 간 대기 시간을 확인하세요.')
+            if source in ('look','pet'):
+                self.senses.authorize(source)
             self.permit = source
             self.ticket = secrets.token_hex(12)
             self.expires = self.clock() + seconds
@@ -83,21 +88,36 @@ class Controller:
             elif (not state['arrival'] or action != 'greet' or arrival_at < self.issued_wall
                   or not 0 <= time.time() - arrival_at <= 3):
                 raise Refused('귀가 허용 시간이 지났습니다.')
+            return self._begin(action, self.plans[action])
+
+    def _begin(self, action, frames, guard=None):
+        with self.lock:
+            if self.closing or self.phase != 'idle' or self.clock() < self.until:
+                raise Refused('이 동작을 시작할 수 없습니다.')
+            if self.link.hardware and action in ('look', 'pet'):
+                if (guard is None or self.permit != action or self.clock() >= self.expires
+                        or not guard()):
+                    raise Refused('센서 허용 또는 입력 유효시간이 지났습니다.')
             self.permit = self.ticket = ''
             self.expires = 0.
             self.action, self.result, self.phase = action, '', 'starting'
-            self.done, self.total, self.last = 0, len(self.plans[action]), None
+            self.done, self.total, self.last = 0, len(frames), None
             self.cancel.clear()
-            self.worker = threading.Thread(target=self._play, args=(self.plans[action],),
+            self.worker = threading.Thread(target=self._play, args=(frames, guard),
                                            name='e1-writer', daemon=False)
             self.worker.start()
             return self.status()
 
-    def _play(self, frames):
+    def _play(self, frames, guard):
+        def interrupted():
+            if guard and not guard():
+                self.cancel.set()
+            return self.cancel.is_set()
+
         problem = ''
         try:
             self.link.send('D')
-            if self.cancel.is_set():
+            if interrupted():
                 return
             self.link.send('A', frames[0].pulses)
             with self.lock:
@@ -111,7 +131,7 @@ class Controller:
                 now = self.clock()
                 if now - next_tick > .060:
                     raise LinkFault('LATE_FRAME')
-                if self.cancel.is_set():
+                if interrupted():
                     break
                 self.link.send('P', f.pulses)
                 with self.lock:

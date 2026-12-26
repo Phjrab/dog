@@ -1,0 +1,11 @@
+{
+  "model": "R2-B0520-TTP223",
+  "camera_verified": false,
+  "touch_verified": false,
+  "cx": 0.5,
+  "cy": 0.5,
+  "yaw_sign": 1,
+  "pitch_sign": 1,
+  "yaw_gain": 12.0,
+  "pitch_gain": 6.0
+}

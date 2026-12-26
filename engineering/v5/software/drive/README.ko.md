@@ -2,7 +2,7 @@
 
 **첫 실행은 시뮬레이션이다.** 같은 궤적과 화면을 쓰면서 USB 장치를 열지 않는다. R2는 벤치 시험용이며, 서보의 전원과 혼을 연결한 상태에서 처음 시험하면 안 된다. 실제 Jetson과 Pico, 전류 차단기, 서보를 연결한 시험은 남아 있다.
 
-[3D로 여섯 동작 보기](../static/r2.html) · [대시보드와 휴대폰 연결](../README.ko.md) · [Pico 핀과 차단 회로](../firmware/README.ko.md) · [Pico 내장 검토](../firmware/layout/README.ko.md) · [모든 동작의 각도와 예시 펄스](preview.csv) · [모바일 화면](mobile.png)
+[시선 맞춤과 쓰다듬기](../senses/README.ko.md) · [3D로 여섯 동작 보기](../static/r2.html) · [대시보드와 휴대폰 연결](../README.ko.md) · [Pico 핀과 차단 회로](../firmware/README.ko.md) · [Pico 내장 검토](../firmware/layout/README.ko.md) · [모든 동작의 각도와 예시 펄스](preview.csv) · [모바일 화면](mobile.png)
 
 ![기기 관리에서 동작을 선택하고 진행과 출력을 확인하는 화면](desktop.png)
 

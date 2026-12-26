@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+work=$(mktemp -d)
+npm install --prefix "$work" --ignore-scripts --no-fund --no-audit three@0.180.0 esbuild@0.25.11
+NODE_PATH="$work/node_modules" "$work/node_modules/.bin/esbuild" orbit.js --bundle --format=esm --minify --outfile=../static/orbit.js
