@@ -11,3 +11,4 @@ __pycache__/
 *.npz
 P3766*.stp
 Maltese-E1-Orin.blend
+Maltese-E1-BP-Orin.step
