@@ -11,6 +11,8 @@
 <script src="/static/app.js" defer></script>
 <script src="/static/home.js" defer></script>
 <script src="/static/diary.js" defer></script>
+<script src="/static/cover.js" defer></script>
+<link rel="stylesheet" href="/static/cover.css">
 </head>
 <body>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -23,6 +25,7 @@
 <symbol id="send" viewBox="0 0 24 24"><path d="M12 19V5m-7 7 7-7 7 7"/></symbol>
 <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="pencil" viewBox="0 0 24 24"><path d="m4 15 12-12c2-2 7 3 5 5L9 20l-6 1 1-6Zm10-10 5 5M4 15l5 5"/></symbol>
 <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18m-13 4h1m3 0h1m3 0h1m-9 3h1m3 0h1"/></symbol>
 <symbol id="moon" viewBox="0 0 24 24"><path d="M20.8 14A9.2 9.2 0 0 1 10 3.2 9.2 9.2 0 1 0 20.8 14Z"/><path d="M17 3v5m-2.5-2.5h5M21 10h.1"/></symbol>
 <symbol id="bubble" viewBox="0 0 24 24"><path d="M21.5 11.4c0 5-4 8.3-9.3 8.3-1.5 0-3-.2-4.3-.8l-4.6 1.8 1-4.2a8 8 0 0 1-1.8-5.1C2.5 6.4 6.6 3 12 3s9.5 3.4 9.5 8.4Z"/><path d="M8 11h.1m4 0h.1m4 0h.1"/></symbol>
@@ -64,7 +67,10 @@
 </header>
 <main class="wrap">
   <section id="today" hidden>
-    <div class="landscape">
+    <div class="landscape art-scene">
+      <img class="panorama" alt="">
+      <img class="painted-dog" alt="반려견 그림">
+      <button id="customize" data-cover><svg><use href="#pencil"/></svg>그림 바꾸기</button>
       <div class="hello">
         <div class="date" id="date"></div>
         <h1><span class="pet">솜이</span>의 하루<svg class="doodle" viewBox="0 0 40 40" aria-hidden="true"><path d="M17 35C2 13 3 4 10 4q6 0 10 14C31-1 51 8 18 34Z"/></svg></h1>
@@ -149,7 +155,7 @@
     </div>
   </section>
   <section id="devices" hidden>
-    <div class="heading"><div><div class="date"><span class="pet">솜이</span> · 모모 R4</div><h1>기기 관리</h1></div></div>
+    <div class="heading"><div><div class="date"><span class="pet">솜이</span> · 모모 R5</div><h1>기기 관리</h1></div></div>
     <div class="settings choices">
       <article><h2>추억과 조용한 시간</h2><p id="summary"></p><button class="tint" data-routines>설정 바꾸기</button></article>
       <article><h2 id="at-home">귀가 알림</h2><p id="last-seen"></p><p>대화 상태 · <span id="model-state">로컬 대화</span></p></article>
@@ -184,12 +190,12 @@
       <p class="drive-help">표시값은 마지막 명령입니다. 실제 각도와 전류는 센서 연결 전입니다. 실물의 긴급 정지에는 물리 차단기를 사용하세요.</p>
     </article>
     <div class="settings">
-      <article><h2>반려견 이름</h2><form id="rename"><input aria-label="반려견 이름" maxlength="12" required><button class="primary">저장</button></form><p>오늘 화면의 영상 재생과 모터 동작은 따로 제어해요.</p></article>
+      <article><h2>반려견 이름과 그림</h2><form id="rename"><input aria-label="반려견 이름" maxlength="12" required><button class="primary">저장</button></form><button class="tint" data-cover>첫 화면 그림 바꾸기</button><p>배경은 기기의 계절과 시간에 맞춰 바뀌어요. 인사 영상과 실물 동작은 별개예요.</p></article>
       <article><h2>내 기기 <span id="devices-count"></span></h2><p id="session-status"></p><div class="actions"><button class="tint" id="new-code">연결 번호 발급</button><button class="plain" id="logout">이 기기 연결 해제</button></div></article>
       <article><h2>귀가 감지</h2><p id="ble-line"></p><p id="phone-line"></p><div class="actions"><button class="tint" id="new-token">휴대폰 자동화 연결</button><button class="plain" id="revoke" hidden>키 폐기</button></div></article>
       <article><h2>서버 상태</h2><p id="metrics"></p><p>로봇 전원과 관련된 수치는 전원 관리 보드 연결 후 확인할 수 있어요.</p></article>
-      <article><h2>추억과 대화 기록</h2><p>사진·영상·설명은 집 안 서버에 보관해요. 대화는 저장하지 않고 최근 두 차례만 이 화면에서 참고해요. 3D 변환에 따로 동의한 사진만 Meshy로 전송해요.</p><p>제목, 날짜, 직접 적은 설명을 기억해요. 기기에서 한국어 음성을 지원하면 소리 내 읽을 수 있어요.</p></article>
-      <article><h2>연결 관리</h2><p>다른 기기의 로그인과 미사용 연결 번호, 휴대폰 자동화 키, 3D 생성 허용을 해제합니다.</p><button class="plain" id="revoke-others">다른 기기 연결 끊기</button></article>
+      <article><h2>추억과 대화 기록</h2><p>사진·영상·설명은 집 안 서버에 보관해요. 대화는 저장하지 않고 최근 두 차례만 이 화면에서 참고해요. 유료 그림이나 3D를 직접 선택하고 동의하면 선택한 사진을 각각 OpenAI 또는 Meshy로 보내요.</p><p>제목, 날짜, 직접 적은 설명을 기억해요. 기기에서 한국어 음성을 지원하면 소리 내 읽을 수 있어요.</p></article>
+      <article><h2>연결 관리</h2><p>다른 기기의 로그인과 미사용 연결 번호, 휴대폰 자동화 키, 유료 그림과 3D 생성 허용을 해제합니다.</p><button class="plain" id="revoke-others">다른 기기 연결 끊기</button></article>
     </div>
   </section>
 </main>
@@ -228,6 +234,48 @@
     <label>기억할 설명<textarea name="note" maxlength="480" rows="5"></textarea></label>
     <button class="primary">수정 저장</button>
   </form>
+  <section id="painting" hidden>
+    <div class="art-scene proof">
+      <img class="panorama" alt="">
+      <img class="painted-dog" alt="첫 화면 그림 미리보기">
+    </div>
+    <div class="scene-picker">
+      <select id="season" aria-label="미리 볼 계절"><option value="spring">봄</option><option value="summer">여름</option><option value="autumn">가을</option><option value="winter">겨울</option></select>
+      <select id="light" aria-label="미리 볼 시간대"><option value="morning">아침</option><option value="day">낮</option><option value="dusk">저녁</option><option value="night">밤</option></select>
+      <button id="back-now">지금 풍경</button>
+      <span id="scene-hint" class="hint"></span>
+    </div>
+    <div class="photo-source">
+      <h3>반려견 사진 <small id="photo-count">0 / 6</small></h3>
+      <div>
+        <button class="plain" id="from-album">앨범에서</button>
+        <label class="tint pick" id="pick-cover"><svg><use href="#plus"/></svg>사진 선택<input id="cover-files" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+      </div>
+    </div>
+    <p class="hint" id="pose-help">한 마리가 선명하게 보이는 전신과 얼굴 사진을 골라 주세요. 한 장당 8 MiB까지 담을 수 있어요.</p>
+    <div id="cover-library" hidden>
+      <div id="cover-grid"></div>
+      <button id="end-library" class="plain">선택 마치기</button>
+    </div>
+    <div id="references"></div>
+    <p class="hint" id="local-description">기준 사진의 표정과 자세를 살리고, 다른 사진의 털색을 참고해요. 원본은 따로 보관하지 않아요.</p>
+    <details id="art-extra">
+      <summary>다른 방법으로 그리기</summary>
+      <label class="inline-check"><input id="use-painter" type="checkbox">OpenAI로 새로 그리기 · 유료</label>
+      <p id="art-key" class="hint"></p>
+      <div id="art-permission" hidden>
+        <p>선택한 사진의 위치 정보와 파일 이름은 제외해요. 사진에 찍힌 사람과 배경은 그대로 전송되며 비용은 달라질 수 있어요.</p>
+        <label class="inline-check"><input type="checkbox" id="art-consent">선택 사진을 OpenAI에 전송하고 유료로 생성하는 데 동의해요.</label>
+      </div>
+    </details>
+    <div id="art-result" role="status"></div>
+    <div class="portrait-actions">
+      <button id="default-art">기본 그림으로</button>
+      <a id="save-png" hidden download="momo.png">PNG 저장</a>
+      <button class="primary" id="render-art" disabled>그림 만들기</button>
+      <button class="primary" id="apply-art" hidden>첫 화면에 적용</button>
+    </div>
+  </section>
   <form id="routines" hidden>
     <p class="hint">연결한 모든 기기에 같은 설정을 사용해요.</p>
     <label class="switch"><span>내가 고른 추억만<small>첫 화면과 귀가 인사에 추억을 띄우지 않아요. 앨범에서 ‘함께 이야기하기’를 누른 추억만 대화에 써요.</small></span><input name="manual_only" type="checkbox" role="switch"></label>

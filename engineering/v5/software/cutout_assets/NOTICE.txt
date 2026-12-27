@@ -1,0 +1,24 @@
+U²-NetP for local foreground estimation
+
+The model file u2netp.onnx is the unmodified ONNX conversion distributed by
+the rembg project. The architecture and released model are from U²-Net.
+The model is provided separately from, and contains no bundled copy of,
+the training dataset.
+
+Source project
+https://github.com/xuebinqin/U-2-Net
+https://github.com/xuebinqin/U-2-Net/issues/208#issuecomment-847883906
+License: Apache License 2.0, see LICENSE-U2Net.txt
+
+Xuebin Qin, Zichen Zhang, Chenyang Huang, Masood Dehghan,
+Osmar R. Zaiane, Martin Jagersand.
+U²-Net: Going Deeper with Nested U-Structure for Salient Object Detection.
+Pattern Recognition, 106, 107404, 2020.
+
+ONNX distribution
+https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx
+https://github.com/danielgatis/rembg/blob/main/rembg/sessions/u2netp.py
+rembg software copyright (c) 2020 Daniel Gatis, MIT, see LICENSE-rembg.txt
+
+Size: 4574861 bytes
+SHA-256: 309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8

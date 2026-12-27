@@ -2,9 +2,18 @@
 
 말티즈를 첫 외장으로 사용하는 Jetson Orin Nano 기반 시제품입니다. 목 3축과 꼬리 1축, 양모 펠트와 4색 프린트 외장, 분리형 머리·몸통·꼬리를 설계하고 로컬 교감 기능을 구현했습니다.
 
-## R4 · 기념일과 좋아하는 추억
+## R5 · 우리 강아지와 사계절
 
-[**첫 실행과 사용법**](engineering/v5/software/README.ko.md) · [휴대폰](engineering/v5/software/mobile-r4.png) · [추억 앨범](engineering/v5/software/album-r4.png) · [조용한 시간](engineering/v5/software/settings-r4.png) · [시험 결과](engineering/v5/software/CHECKS.ko.md)
+**오늘 → 그림 바꾸기**에서 사진 1~6장을 고르고 가장 마음에 드는 자세를 선택합니다. 기본 방식은 기기 안에서 배경을 분리하고, 다른 사진의 털색을 참고해 기준 사진을 그림으로 만듭니다. 이 그림에 Jetson의 달과 시각에 맞는 풍경 16가지가 번갈아 나타납니다.
+
+![로컬에서 만든 그림을 봄 아침, 여름 낮, 가을 저녁, 겨울 밤에 적용한 화면](engineering/v5/software/seasons-r5.png)
+
+[사진 선택과 적용](engineering/v5/software/cover-r5.png) · [대시보드](engineering/v5/software/home-r5.png) · [두 자세와 사계절 예제](engineering/v5/software/examples/season.html) · [선택형 유료 일러스트](engineering/v5/software/portrait_api.ko.md)
+
+예시용으로 생성한 반려견 사진 두 장을 사용했습니다. 저장소를 내려받아 `engineering/v5/software/examples/season.html`을 브라우저에서 열면 예시의 자세와 풍경을 바꿔 볼 수 있습니다.
+
+
+[**첫 실행과 사용법**](engineering/v5/software/README.ko.md) · [휴대폰](engineering/v5/software/mobile-r5.png) · [추억 앨범](engineering/v5/software/album-r4.png) · [조용한 시간](engineering/v5/software/settings-r4.png) · [시험 결과](engineering/v5/software/CHECKS.ko.md)
 
 사진과 글을 모아 두고, 하트를 누른 추억을 다시 열거나 매년 함께한 날을 기념합니다. 자동으로 추억을 꺼내는 기능은 끌 수 있습니다. 달 모양을 눌러 밤에 자동 동작과 읽어주기를 쉬도록 설정합니다.
 

@@ -72,7 +72,7 @@ nav a svg{display:none}
 .quiet-link:hover,.text-add:hover,.more:hover,.section-head a:hover,#chat-options button:hover{color:var(--accent)}
 
 /* The cover */
-.landscape{position:relative;background:#f5eedf url('walk.webp') center 61% / cover no-repeat;isolation:isolate;border-radius:20px;min-height:clamp(288px,28vw,350px);display:flex;align-items:center}
+.landscape{position:relative;background:#f5eedf;isolation:isolate;border-radius:20px;min-height:clamp(288px,28vw,350px);display:flex;align-items:center}
 .hello{padding:24px 0 6% 6%;width:50%}
 .hello .date{font-size:16px;letter-spacing:.02em;font-weight:560;color:#5b5548}
 .hello h1{font-family:"AppleMyungjo","Nanum Myeongjo",Batang,serif;letter-spacing:-.055em;font-size:clamp(36px,4.4vw,56px);font-weight:700;line-height:1.35}
@@ -189,7 +189,6 @@ nav a svg{display:none}
  .journal{gap:3.3%;grid-template-columns:minmax(0,1.27fr) minmax(0,1fr)}
  #dates{padding-left:8%}
  .bar{gap:4vw}
- .landscape{background-position:62% center}
  .blank-date{gap:8px}
  .cards{gap:22px 15px}
  .hello{padding-left:4%}

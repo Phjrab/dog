@@ -87,7 +87,7 @@ on('#change','submit',async()=>{
   toast('다음 대화부터 수정한 설명을 참고해요.')
 })
 on('#revoke-others','click',async()=>{
-  if(!confirm('이 기기 외의 로그인과 자동화 키, 3D 생성 허용을 해제할까요?'))return
+  if(!confirm('이 기기 외의 로그인과 자동화 키, 유료 그림 및 3D 생성 허용을 해제할까요?'))return
   await api('revoke-others',{})
   await refresh()
   toast('다른 연결을 해제했어요.')

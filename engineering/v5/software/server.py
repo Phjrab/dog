@@ -14,6 +14,7 @@ from flask import Flask, Response, abort, jsonify, request, send_file
 import archive
 import local_ai
 import avatar
+import covers
 import keepsakes
 import routines
 from werkzeug.exceptions import HTTPException
@@ -76,6 +77,11 @@ def create_app(home=None, origin=None, output=None):
     def authenticate():
         if request.endpoint=='add':
             request.max_content_length=archive.VIDEO_LIMIT+archive.MIB
+        elif request.endpoint=='cover_render':
+            request.max_content_length=covers.MAX_BYTES
+            request.max_form_parts=covers.MAX_PHOTOS+3
+        elif request.endpoint=='cover_save':
+            request.max_content_length=6*archive.MIB
         elif request.endpoint=='avatar_action':
             request.max_content_length=avatar.MAX+archive.MIB
         elif request.endpoint=='listen':
@@ -150,6 +156,7 @@ def create_app(home=None, origin=None, output=None):
     @app.post('/api/logout')
     def logout():
         with connect(path, True) as db:
+            put(db, portrait_until=0)
             db.execute('DELETE FROM sessions WHERE token=?', (digest(request.cookies[cookie]),))
         response = jsonify(ok=True)
         response.delete_cookie(cookie, secure=secure, samesite='Strict', httponly=True, path='/')
@@ -164,7 +171,7 @@ def create_app(home=None, origin=None, output=None):
     def revoke_others():
         with connect(path,True) as db:
             db.execute('DELETE FROM sessions WHERE token<>?',(digest(request.cookies[cookie]),))
-            put(db,phone_hash='',pair_hash='',pair_until=0,avatar_until=0)
+            put(db,phone_hash='',pair_hash='',pair_until=0,avatar_until=0, portrait_until=0)
         return jsonify(ok=True)
 
     @app.get('/api/state')
@@ -177,6 +184,7 @@ def create_app(home=None, origin=None, output=None):
                         tls=secure, movie_upload=bool(archive.ffmpeg()), memories=cards(db))
             current = datetime.now()
             data['routines'] = routines.snapshot(db, current)
+            data['cover'] = dict(covers.scenery(current), revision=covers.revision(db))
             greeting_day = get(db, 'welcome_day')
             data['greeting_motion'] = get(db,'arrival_ns','0') != '0'
             if greeting_day and greeting_day != data['routines']['today']:
@@ -323,6 +331,7 @@ def create_app(home=None, origin=None, output=None):
     local_ai.attach(app,path)
     archive.attach(app,path)
     avatar.attach(app,path)
+    covers.attach(app,path)
     return app
 
 
@@ -339,7 +348,7 @@ def run():
     if args.action == 'reset':
         with connect(path, True) as db:
             db.execute('DELETE FROM sessions')
-            put(db, phone_hash='', pair_hash='', pair_until=0, avatar_until=0)
+            put(db, phone_hash='', pair_hash='', pair_until=0, avatar_until=0, portrait_until=0)
         print('모든 기기 연결과 휴대폰 자동화 키를 해제했습니다. 추억은 그대로 유지됩니다.')
         return
     if args.action == 'pair':

@@ -8,7 +8,11 @@ const text = (selector, value) => { $(selector).textContent = value }
 const readableDate = day => day.replaceAll('-', '. ')
 const dateLabel = now => now.toLocaleDateString('ko-KR', {month:'long',day:'numeric',weekday:'long'})
 function toast(value) {
-  if(modal.open) {text('#form-error', value);return}
+  if(modal.open) {
+    text('#form-error', value)
+    $('#form-error').scrollIntoView({block:'nearest'})
+    return
+  }
   text('#toast', value)
   $('#toast').hidden = false
   clearTimeout(toastTimer)
@@ -57,6 +61,7 @@ async function api(url, body, method = body===undefined ? 'GET':'POST') {
   }
   connected(true)
   if(response.status===401 && url !== 'login') {clearSession();return null}
+  if(response.ok&&url==='cover/render')return response
   const json = await response.json()
   if(!response.ok) throw Error(json.error || '요청을 처리할 수 없어요.')
   return json
@@ -91,7 +96,7 @@ function navigate() {
 }
 window.addEventListener('hashchange', navigate)
 function dialog(page,title) {
-  for(const id of ['detail','upload','secret','change','routines']) $('#'+id).hidden = page!==id
+  for(const id of ['detail','upload','secret','change','routines','painting']) $('#'+id).hidden = page!==id
   text('#modal-title',title)
   text('#form-error','')
   if(!modal.open)modal.showModal()
@@ -189,6 +194,7 @@ function draw(prev){
   }
   const changed=first||JSON.stringify(prev.memories)!==JSON.stringify(data.memories)
   updateDiary(prev,changed)
+  updateCover(prev)
   if(changed||prev.routines.today!==data.routines.today){
     if(!first)window.dispatchEvent(new CustomEvent('momo-archive',{detail:prev.memories}))
     text('#count','함께한 순간 '+data.memories.length+'개')

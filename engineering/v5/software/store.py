@@ -47,6 +47,8 @@ def init(root=None):
             CREATE TABLE IF NOT EXISTS media(
               memory INTEGER PRIMARY KEY REFERENCES memories(id) ON DELETE CASCADE,
               fingerprint TEXT NOT NULL UNIQUE, video BLOB, duration INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE IF NOT EXISTS cover(
+              slot INTEGER PRIMARY KEY CHECK(slot=1), revision TEXT NOT NULL, art BLOB NOT NULL);
             CREATE TABLE IF NOT EXISTS memory_marks(
               memory INTEGER PRIMARY KEY REFERENCES memories(id) ON DELETE CASCADE,
               favorite INTEGER NOT NULL DEFAULT 0 CHECK(favorite IN (0,1)),

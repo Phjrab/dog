@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>솜이와 사계절 · 모모</title>
+<link rel="stylesheet" href="../static/cover.css">
+<style>
+*{box-sizing:border-box}
+body{background:#fcf9f2;color:#3a322b;font:16px/1.6 system-ui,sans-serif;word-break:keep-all;margin:0}
+main{width:min(100% - 36px,980px);margin:clamp(18px,5vh,60px) auto}
+header,.byline,.choices,section,.controls{display:flex;align-items:center}
+header{justify-content:space-between;margin:0 0 20px;gap:8px}
+.byline{gap:12px;line-height:1.2}
+.byline img{width:46px}
+h1{margin:0;letter-spacing:-.05em;font-size:clamp(22px,4vw,32px)}
+button{font:inherit;border:0;background:none;cursor:pointer;color:inherit;touch-action:manipulation}
+button:focus-visible{outline:3px solid #b54f2f;outline-offset:3px}
+#now{font-size:14px;border-bottom:1px solid;padding:5px 2px;color:#2b564b;font-weight:600}
+.art-scene{border-radius:16px;aspect-ratio:2.68}
+.art-scene .painted-dog,.art-scene:after{left:68%}
+section{align-items:flex-start;justify-content:space-between;gap:20px;margin-top:24px}
+h2{font-size:16px;margin:0 0 12px;font-weight:650}
+.choices{gap:14px}
+.choices button{font-size:13px;padding:0;color:#6b5e50}
+.choices img{width:110px;aspect-ratio:1;object-fit:cover;display:block;border-radius:12px;margin:3px 3px 7px}
+.choices [aria-pressed=true]{font-weight:bold;color:#2b584a}
+.choices [aria-pressed=true] img{outline:3px solid;outline-offset:2px}
+nav{width:min(100%,530px)}
+.controls{gap:4px;margin-bottom:5px}
+.controls button{flex:1;border-radius:9px;font-size:16px;padding:10px 4px}
+.controls [aria-pressed=true]{background:#315b4c;color:white;font-weight:bold}
+.controls button:hover:not([aria-pressed=true]){background:#f0e9df}
+p,footer{color:#6d645a;font-size:14px;margin:10px 0 0}
+footer{border-top:1px solid #ded6ca;padding-top:16px;margin-top:24px}
+@media(max-width:740px){
+ section{flex-direction:column-reverse;gap:20px;margin-top:18px}
+ .art-scene{aspect-ratio:1.66}
+ .art-scene .painted-dog{width:56%;left:65%}
+ .art-scene:after{left:65%;bottom:6%}
+ nav{width:100%}.byline img{width:32px}.byline{gap:6px}
+ .choices img{width:90px}#now{font-size:13px}
+}
+</style>
+<main>
+<header><div class="byline"><img src="../static/icon.svg" alt="모모"><h1>솜이와 사계절</h1></div><button id="now">지금 풍경</button></header>
+<div class="art-scene"><img class="panorama" alt=""><img class="painted-dog" alt="두 장을 참고해 만든 반려견 그림"></div>
+<section>
+<div>
+<h2>기준 사진을 바꿔 보세요</h2>
+<div class="choices" role="group" aria-label="기준 사진">
+<button><img src="dog0.jpg" alt="">옆을 보는 모습</button>
+<button><img src="dog1.jpg" alt="">정면을 보는 모습</button>
+</div>
+</div>
+<nav aria-label="배경">
+<h2 aria-live="polite" id="caption"></h2>
+<div class="controls" role="group" aria-label="계절"><button>봄</button><button>여름</button><button>가을</button><button>겨울</button></div>
+<div class="controls" role="group" aria-label="시간대"><button>아침</button><button>낮</button><button>저녁</button><button>밤</button></div>
+<p>‘지금 풍경’은 이 기기의 날짜와 시각을 따릅니다.</p>
+</nav>
+</section>
+<footer>모모 R5 미리보기입니다. 예시용으로 생성한 사진 두 장을 모모에서 로컬로 처리했습니다. 내 반려견 사진은 대시보드에서 ‘오늘 → 그림 바꾸기’로 등록하세요.</footer>
+</main>
+<script>
+const seasons=['spring','summer','autumn','winter'], hours=['morning','day','dusk','night']
+const names=['벚꽃 핀 언덕','바닷가 산책길','단풍이 든 들판','눈 내린 호숫가']
+const slots=['아침','낮','저녁','밤']
+const groups=[...document.querySelectorAll('.choices,.controls')].map(el=>[...el.children])
+const choice=[0,0,0]
+const assets={}
+const src=path=>assets[path]||path
+function draw(){
+ const [photo,s,t]=choice
+ groups.forEach((buttons,i)=>buttons.forEach((b,j)=>b.setAttribute('aria-pressed',choice[i]===j)))
+ document.querySelector('.art-scene').dataset.period=hours[t]
+ document.querySelector('.panorama').src=src('../static/scenes/'+seasons[s]+'-'+hours[t]+'.webp')
+ document.querySelector('.painted-dog').src=src('example'+photo+'.png')
+ document.querySelector('#caption').textContent=names[s]+' · '+slots[t]
+}
+groups.forEach((buttons,i)=>buttons.forEach((b,j)=>b.onclick=()=>{choice[i]=j;draw()}))
+document.querySelector('#now').onclick=()=>{
+ const date=new Date(),h=date.getHours()
+ choice[1]=[3,3,0,0,0,1,1,1,2,2,2,3][date.getMonth()]
+ choice[2]=h<5||h>=20?3:h<10?0:h<17?1:2
+ draw()
+}
+draw()
+</script>
+</html>
