@@ -1,6 +1,6 @@
 # 말티즈 V5 · MG92B 구동 E1과 다이나믹셀 구동 M1
 
-**[R3 시작 안내](R3.ko.md)** · [펠트 없는 4색 외장](universal/R2-Maltese-4color.zip) · [세 모듈의 교체형 하우징](universal/README.ko.md) · [부품 구매표](purchase/README.ko.md) · [로컬 대화와 사진 3D](software/LOCAL.ko.md)
+**[R4 대시보드](software/README.ko.md)** · [조립과 시험 순서](R3.ko.md) · [펠트 없는 4색 외장](universal/R2-Maltese-4color.zip) · [세 모듈의 교체형 하우징](universal/README.ko.md) · [부품 구매표](purchase/README.ko.md) · [로컬 대화와 사진 3D](software/LOCAL.ko.md)
 
 **현재 시제품은 [E1-B′ R2](revision/README.ko.md)다.** [3D 동작 화면](software/static/r2.html) · [R2 조립 STEP](revision/E1-BP-R2.step) · [R2 Blender](revision/E1-BP-R2.blend) · [모터 시뮬레이터와 연결 절차](software/drive/README.ko.md) · [Pico 핀맵](software/firmware/README.ko.md)
 

@@ -26,6 +26,7 @@ class Controller:
         self.expires = self.until = self.issued_wall = 0.
         self.ticket = ''
         self.closing = False
+        self.quiet = False
         try:
             link.send('D')
             from senses import Senses
@@ -41,6 +42,17 @@ class Controller:
         self.expires = 0.
         self.ticket = secrets.token_hex(12)
 
+    def set_quiet(self, active):
+        """Block new automatic starts. Never interrupt a gesture or revoke a manual ticket."""
+        with self.lock:
+            if self.quiet == active:
+                return
+            self.quiet = active
+            if active and self.permit in ('arrival', 'look', 'pet'):
+                self._reset_permit()
+            if not active:
+                self.senses.discard_pending()
+
     def status(self):
         with self.lock:
             now = self.clock()
@@ -49,10 +61,10 @@ class Controller:
                 self._reset_permit()
             ready = self.phase == 'idle' and now >= self.until and not self.closing
             manual = ready and self.permit in ('dashboard', 'simulation')
-            arrival = ready and self.permit in ('arrival', 'simulation')
+            arrival = ready and not self.quiet and self.permit in ('arrival', 'simulation')
             return dict(mode='usb' if self.link.hardware else 'simulation', phase=self.phase,
                         action=self.action, result=self.result, error=self.error,
-                        manual=manual, arrival=arrival, ticket=self.ticket if manual else '',
+                        quiet=self.quiet, manual=manual, arrival=arrival, ticket=self.ticket if manual else '',
                         expires_in=max(0, math.ceil(self.expires-now)) if self.permit else 0,
                         cooldown=max(0, math.ceil(self.until-now)),
                         done=self.done, frames=self.total,
@@ -68,6 +80,8 @@ class Controller:
                 raise Refused('허용 대상과 시간을 확인하세요.')
             if self.closing or self.phase != 'idle' or self.clock() < self.until:
                 raise Refused('정지 상태와 동작 간 대기 시간을 확인하세요.')
+            if self.quiet and source != 'dashboard':
+                raise Refused('조용한 시간에는 자동 동작을 허용할 수 없어요.')
             if source in ('look','pet'):
                 self.senses.authorize(source)
             self.permit = source
@@ -94,6 +108,8 @@ class Controller:
         with self.lock:
             if self.closing or self.phase != 'idle' or self.clock() < self.until:
                 raise Refused('이 동작을 시작할 수 없습니다.')
+            if self.quiet and action in ('look', 'pet'):
+                raise Refused('조용한 시간에는 시선과 터치에 반응하지 않아요.')
             if self.link.hardware and action in ('look', 'pet'):
                 if (guard is None or self.permit != action or self.clock() >= self.expires
                         or not guard()):

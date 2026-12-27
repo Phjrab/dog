@@ -2,7 +2,13 @@
 
 말티즈를 첫 외장으로 사용하는 Jetson Orin Nano 기반 시제품입니다. 목 3축과 꼬리 1축, 양모 펠트와 4색 프린트 외장, 분리형 머리·몸통·꼬리를 설계하고 로컬 교감 기능을 구현했습니다.
 
-## R3 · Jetson만 있을 때 시작하기
+## R4 · 기념일과 좋아하는 추억
+
+[**첫 실행과 사용법**](engineering/v5/software/README.ko.md) · [휴대폰](engineering/v5/software/mobile-r4.png) · [추억 앨범](engineering/v5/software/album-r4.png) · [조용한 시간](engineering/v5/software/settings-r4.png) · [시험 결과](engineering/v5/software/CHECKS.ko.md)
+
+사진과 글을 모아 두고, 하트를 누른 추억을 다시 열거나 매년 함께한 날을 기념합니다. 자동으로 추억을 꺼내는 기능은 끌 수 있습니다. 달 모양을 눌러 밤에 자동 동작과 읽어주기를 쉬도록 설정합니다.
+
+## Jetson만 있을 때 시작하기
 
 **[첫 실행부터 조립까지](engineering/v5/R3.ko.md)** · [구매 엑셀](engineering/v5/purchase/BOM.ko.xlsx) · [가격과 판매 링크](engineering/v5/purchase/README.ko.md) · [4색 외장 출력](engineering/v5/universal/R2-Maltese-4color.zip) · [U1 하우징과 맞춤부](engineering/v5/universal/README.ko.md)
 
@@ -10,7 +16,7 @@
 
 여러 사진과 영상을 등록하고 직접 쓴 설명을 바탕으로 이야기를 나눕니다. 기본 대화는 Jetson에서 처리합니다. 사진을 3D로 바꾸는 외부 서비스는 별도 키와 전송 동의가 있어야 사용할 수 있습니다. 실물 모터는 검증 전이며 기본 실행은 시뮬레이션입니다.
 
-![예시 사진에 남긴 설명을 찾아 답하는 관리 화면](engineering/v5/software/home-r3.png)
+![기념일과 좋아하는 추억을 등록한 오늘 화면](engineering/v5/software/home-r4.png)
 
 ## R2 · Jetson Orin Nano와 MG92B 네 축
 

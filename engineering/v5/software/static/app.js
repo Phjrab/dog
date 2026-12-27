@@ -16,7 +16,7 @@ function toast(value) {
 }
 function connected(ok) {
   $('.online').classList.toggle('offline', !ok)
-  text('#connected', ok ? '로컬 서버 연결됨' : '연결 끊김')
+  text('#connected', ok ? '연결됨' : '연결 끊김')
 }
 function clearSession() {
   window.dispatchEvent(new Event('momo-logout'))
@@ -69,19 +69,29 @@ function on(selector,event,fn) {
   })
 }
 function navigate() {
-  const page = ['today','memories','devices','studio'].includes(location.hash.slice(1)) ? location.hash.slice(1):'today'
+  const dest=location.hash.slice(1)
+  const page = ['memories','favorites','anniversaries'].includes(dest)?'memories':
+    ['devices','studio'].includes(dest)?dest:'today'
   $$('main>section').forEach(s => s.hidden=s.id!==page)
   $$('nav a').forEach(a => {
     if(a.hash==='#'+page) a.setAttribute('aria-current','page')
     else a.removeAttribute('aria-current')
   })
-  if(page!=='today') video.pause()
+  if(page!=='today')closePreview()
+  if(page!=='memories')$('#shelf').replaceChildren()
+  if(page==='memories' && data){
+    $$('.album-nav a').forEach(a=>{
+      if(a.hash===location.hash)a.setAttribute('aria-current','page')
+      else a.removeAttribute('aria-current')
+    })
+    search()
+  }
   window.scrollTo(0,0)
   window.dispatchEvent(new Event('momo-page'))
 }
 window.addEventListener('hashchange', navigate)
 function dialog(page,title) {
-  for(const id of ['detail','upload','secret','change']) $('#'+id).hidden = page!==id
+  for(const id of ['detail','upload','secret','change','routines']) $('#'+id).hidden = page!==id
   text('#modal-title',title)
   text('#form-error','')
   if(!modal.open)modal.showModal()
@@ -104,12 +114,17 @@ function detail(id) {
   const film=$('#memory-film')
   film.pause()
   film.hidden=!shown.duration
+  film.muted=data.routines.quiet
   if(shown.duration)film.src='/api/memories/'+shown.id+'/video'
   else film.removeAttribute('src')
+  showCaption()
+  paintMarks()
+  dialog('detail',shown.title)
+}
+function showCaption(){
   text('#photo-day',readableDate(shown.day)+(shown.duration?' · 영상 '+shown.duration+'초':''))
   text('#photo-note',shown.note)
   $('#photo-note').hidden=!shown.note
-  dialog('detail',shown.title)
 }
 function node(tag,value,className) {
   const el=document.createElement(tag)
@@ -117,42 +132,11 @@ function node(tag,value,className) {
   if(className)el.className=className
   return el
 }
-function list(selector, items) {
-  const container=$(selector)
-  container.replaceChildren()
-  if(!items.length){
-    const block=node('div','','empty')
-    const icon=node('span','')
-    icon.innerHTML='<svg><use href="#album"/></svg>'
-    const words=node('div','')
-    const searching=!!data.memories.length
-    words.append(node('strong',searching?'일치하는 추억이 없어요.':'첫 추억을 함께 남겨 봐요.'),
-      node('p',searching?'다른 낱말로 찾아보세요.':'사진이나 메모를 올리면 귀가할 때 함께 추억할 수 있어요.'))
-    block.append(icon,words)
-    container.append(block)
-  }
-  for(const m of items){
-    const b=node('button','','memory')
-    let image
-    if(m.photo||m.duration) {
-      image=node('img','')
-      image.src='/api/memories/'+m.id+'/photo?size=small'
-      image.alt=''
-      image.loading='lazy'
-    } else {
-      image=node('span','','book')
-      image.innerHTML='<svg><use href="#heart"/></svg>'
-    }
-    const info=node('div','','info')
-    info.append(node('strong',m.title),node('span',(m.duration?'▶ '+m.duration+'초  ':'')+(m.note || (m.photo?'사진':m.duration?'동영상':'메모'))),node('small',readableDate(m.day)))
-    b.append(image,info)
-    b.onclick=()=>detail(m.id)
-    container.append(b)
-  }
-}
 function matches(){
   const q=$('#search').value.trim().toLowerCase(),filter=$('#kind').value,month=$('#month').value
-  return data.memories.filter(m=>(!filter || filter===(m.duration?'video':m.photo?'photo':'note'))
+  const items=location.hash==='#anniversaries'?events().map(e=>e.memory):
+    location.hash==='#favorites'?data.memories.filter(m=>m.favorite):data.memories
+  return items.filter(m=>(!filter || filter===(m.duration?'video':m.photo?'photo':'note'))
     && m.day.startsWith(month) && (m.title+' '+m.note+' '+m.day).toLowerCase().includes(q))
 }
 function search(){
@@ -162,6 +146,8 @@ function search(){
   month.value=Array.from(month.options).some(o=>o.value===prior)?prior:''
   const items=matches()
   $('#watch-all').disabled=!items.length
+  $('#clear-filters').hidden=!($('#search').value||$('#kind').value||month.value)
+  text('#result-count',items.length+'개'+(location.hash==='#anniversaries'?' · 다가오는 순서':' · 최신순'))
   list('#shelf',items)
 }
 on('#kind','change',search)
@@ -171,7 +157,10 @@ function reply(message,id){
   text('#reply-text',message)
   const m=data.memories.find(m=>m.id===Number(id))
   $('#open-recall').hidden=!m
-  if(m) {
+  if(!m){
+    text('#open-recall','')
+    $('#open-recall').onclick=null
+  }else{
     text('#open-recall',m.title+' 보기')
     $('#open-recall').onclick=()=>detail(m.id)
   }
@@ -184,8 +173,9 @@ function draw(prev){
     navigate()
     readDrive()
   }
-  text('#date',dateLabel(new Date()))
+  text('#date',dateLabel(new Date(data.routines.today+'T12:00:00')))
   $$('.pet').forEach(el=>el.textContent=data.name)
+  $('.hello').classList.toggle('long-name',Array.from(data.name).length>4)
   if(first||data.name!==prev.name) $('#rename input').value=data.name
   const isHome=data.presence==='home'
   text('#at-home',isHome?'함께 있는 중':data.presence==='away'?'외출 중':'귀가 알림')
@@ -193,16 +183,26 @@ function draw(prev){
   const who={dashboard:'직접 알림',ble:'BLE 태그',phone:'휴대폰 자동화'}
   const when=new Date(Number(data.changed)*1000)
   text('#last-seen',data.source?who[data.source]+' · '+when.toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'첫 인사를 건네 보세요.')
-  if(first||prev.message!==data.message||prev.name!==data.name||prev.highlight!==data.highlight){
+  if(first||prev.routines.manual_only!==data.routines.manual_only||prev.message!==data.message||prev.name!==data.name||prev.highlight!==data.highlight){
     if(!first)window.dispatchEvent(new Event('momo-clear-talk'))
-    reply(data.message||('안녕! '+data.name+'입니다. 함께 보낸 날 중에 어떤 순간이 떠오르세요?'),data.highlight)
+    reply(data.message||welcome(),data.highlight)
   }
-  if(first || JSON.stringify(prev.memories)!==JSON.stringify(data.memories)){
+  const changed=first||JSON.stringify(prev.memories)!==JSON.stringify(data.memories)
+  updateDiary(prev,changed)
+  if(changed||prev.routines.today!==data.routines.today){
     if(!first)window.dispatchEvent(new CustomEvent('momo-archive',{detail:prev.memories}))
     text('#count','함께한 순간 '+data.memories.length+'개')
-    list('#recent',data.memories.slice(0,3))
-    search()
-    if(shown&&!data.memories.some(m=>m.id===shown.id)) modal.close()
+    if(!first&&!$('#memories').hidden)search()
+    if(shown){
+      const next=data.memories.find(m=>m.id===shown.id)
+      if(!next) modal.close()
+      else if(!$('#detail').hidden){
+        shown=next
+        text('#modal-title',shown.title)
+        showCaption()
+        paintMarks()
+      }
+    }
   }
   if(!data.video){
     $('#play-btn').disabled=true
@@ -223,7 +223,7 @@ function draw(prev){
   text('#phone-line',data.phone?'휴대폰 자동화 키가 발급되어 있어요.':'휴대폰의 집 도착·출발 자동화에 연결할 수 있어요.')
   $('#revoke').hidden=!data.phone
   text('#new-token',data.phone?'새 키 발급':'휴대폰 자동화 연결')
-  if(isHome && !$('#today').hidden && !modal.open && (prev ? prev.presence!=='home' : Date.now()-Number(data.changed)*1000<60000)) play(true)
+  if(isHome && data.greeting_motion && !data.routines.quiet && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !$('#today').hidden && !modal.open && (prev ? prev.presence!=='home' : Date.now()-Number(data.changed)*1000<60000)) play(true)
 }
 async function refresh(){
   const seq=++revision
@@ -236,9 +236,16 @@ async function refresh(){
 async function play(restart=false){
   if(!data?.video)return
   if(restart)video.currentTime=0
-  try {await video.play()}
+  try {await video.play(); $('.preview').hidden=false}
   catch{toast('아래 재생 버튼으로 인사 동작을 확인해 주세요.')}
 }
+function closePreview(){
+  $('.preview').hidden=true
+  video.pause()
+  if(activeVideo)video.currentTime=0
+}
+on('#end-preview','click',closePreview)
+on('#movie','ended',closePreview)
 on('#play-btn','click',()=>video.paused?play():video.pause())
 for(const type of ['play','pause','ended'])on('#movie',type,()=>{
   if(!data?.video)return
@@ -279,7 +286,11 @@ async function recall(params){
   if(result.id)detail(result.id)
 }
 on('#remember','click',()=>recall({}))
-on('#speak','click',()=>{
+on('#speak','click',async()=>{
+  const current=await api('state')
+  if(!current||!data)return
+  if(current.routines.manual_only!==data.routines.manual_only)return refresh()
+  if(current.routines.quiet)return toast('조용한 시간에는 읽어주기를 쉬어요.')
   const speaker=window.speechSynthesis
   const voice=speaker?.getVoices().find(v=>v.localService && v.lang.startsWith('ko'))
   if(!voice)return toast('이 기기에 한국어 오프라인 음성을 설치해 주세요.')
@@ -325,7 +336,7 @@ on('#revoke','click',async()=>{
   await api('phone-token',undefined,'DELETE')
   await refresh()
 })
-refresh().catch(error=>toast(error.message))
+window.addEventListener('DOMContentLoaded',()=>refresh().catch(error=>toast(error.message)))
 setInterval(()=>{if(data&&!document.hidden)refresh().catch(()=>{})},5000)
 document.addEventListener('visibilitychange',()=>{if(data&&!document.hidden)refresh().catch(()=>{})})
 
@@ -345,6 +356,7 @@ function showDrive(state){
   else if(state.phase==='fault') msg='구동 오류 · '+state.error+' · 물리 전원을 차단하고 연결과 제어기를 점검하세요.'
   else if(moving) msg=state.phase==='stopping'?'정지 응답을 기다리고 있어요.':usb?'실물 모터에 명령을 보내고 있어요.':'가상 제어기에서 동작을 시험하고 있어요.'
   else if(state.cooldown) msg='다음 동작까지 '+state.cooldown+'초 남았어요.'
+  else if(data?.routines.quiet) msg='조용한 시간이에요. 자동 동작은 쉬고 직접 제어만 할 수 있어요.'
   else if(!usb) msg='실물 모터를 연결하지 않고 한 번씩 시험할 수 있어요. 새 귀가 신호에도 반응합니다.'
   else if(state.manual) msg='수동 동작 1회 허용 · 남은 시간 '+state.expires_in+'초'
   else if(state.arrival) msg='다음 귀가 인사 1회 허용 · 남은 시간 '+state.expires_in+'초'

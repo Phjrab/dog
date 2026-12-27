@@ -8,21 +8,21 @@ const localDay=stamp=>{
   const d=new Date(stamp)
   return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)
 }
-function resetChat(welcome=true){
+function resetChat(showGreeting=true){
   chatVersion++;thread=[];recent=0;pinned=0
   $('#ask').reset()
   $('#ask button').disabled=false
   $('#last-question').hidden=true
   text('#last-question','')
   window.speechSynthesis?.cancel()
-  if(welcome&&data)reply('안녕, 나는 '+data.name+'야. 오늘은 어떤 하루였어?',0)
-  if($('#use-memory').checked)$('#use-memory').parentElement.lastChild.textContent='내 추억 참고'
+  if(showGreeting&&data)reply(welcome(),0)
+  if(data)chatControls()
 }
 function mode(isChat){
   chat=isChat
   $('#memory-tab').setAttribute('aria-pressed',!chat)
   $('#chat-tab').setAttribute('aria-pressed',chat)
-  $('#ask input').placeholder=chat?'오늘은 같이 걷던 바다가 생각나':'바다에 갔던 날 기억나?'
+  $('#ask input').placeholder=chat?'이야기를 들려주세요':'바다에 갔던 날 기억나?'
   $('#ask input').maxLength=chat?300:120
   $('#remember').hidden=chat
   $('#chat-options').hidden=!chat
@@ -32,8 +32,8 @@ function mode(isChat){
 }
 on('#reset-talk','click',()=>resetChat())
 on('#use-memory','change',()=>resetChat())
-on('#memory-tab','click',()=>mode(false))
-on('#chat-tab','click',()=>mode(true))
+on('#memory-tab','click',()=>{if(data.routines.manual_only)location.hash='memories';else mode(false)})
+on('#chat-tab','click',()=>{if(!chat)mode(true)})
 window.addEventListener('momo-clear-talk',()=>resetChat(false))
 window.addEventListener('momo-archive',({detail:old})=>{
   if(old.some(m=>!data.memories.some(n=>n.id===m.id&&n.note===m.note&&n.title===m.title&&n.day===m.day)))resetChat()
@@ -66,10 +66,13 @@ on('#retell','click',()=>{
   mode(true)
   pinned=recent=m.id
   $('#use-memory').checked=true
-  $('#use-memory').parentElement.lastChild.textContent='이 추억 참고'
+  chatControls()
   location.hash='today'
   reply('“'+m.title+'”에 대해 이야기할까?',m.id)
-  $('#ask input').focus()
+  requestAnimationFrame(()=>{
+    $('#ask input').focus({preventScroll:true})
+    $('.talk').scrollIntoView({block:'center'})
+  })
 })
 on('#edit','click',()=>{
   endAlbum()
@@ -168,13 +171,27 @@ function paintFiles(){
     row.append(media,notes,remove);pane.append(row)
   }
 }
-$$('[data-add]').forEach(b=>b.onclick=()=>{
+function openUpload(annual=false){
   releasePhotos()
   $('#upload').reset()
   $('#upload-meter').hidden=true
   paintFiles()
-  dialog('upload','추억 추가')
-})
+  const form=$('#upload')
+  form.elements.anniversary.checked=annual
+  if(annual)form.elements.day.value=data.routines.today
+  updateUpload()
+  dialog('upload',annual?'기념일 추가':'추억 추가')
+  if(annual)form.elements.title.focus()
+}
+function updateUpload(){
+  const f=$('#upload'),annual=f.elements.anniversary.checked
+  f.elements.day.required=annual
+  f.elements.title.placeholder=annual?'예) 우리가 처음 만난 날':'비워 두면 날짜와 종류로 정리해요'
+  text('#day-tip',annual?'매년 이 날을 기념해요. 여러 파일 중 처음 저장한 한 개를 표시해요. 2월 29일은 평년에 28일로 표시해요.':'비워 두면 촬영일, 파일 수정일, 등록일 순으로 정리해요.')
+  text('#upload .primary',annual?'기념일 저장':'추억 저장')
+}
+on('#upload [name=anniversary]','change',updateUpload)
+$$('[data-add]').forEach(b=>b.onclick=()=>openUpload(b.dataset.add==='annual'))
 on('#upload [name=photo]','change',e=>{
   const files=Array.from(e.target.files);e.target.value=''
   for(const file of files){
@@ -190,7 +207,8 @@ on('#upload','submit',async()=>{
   if(uploading)return
   const form=$('#upload'),items=selected.length?[...selected]:[null]
   const {title,day,note}=Object.fromEntries(new FormData(form))
-  if(!selected.length&&!note.trim())return toast('사진이나 영상, 설명을 추가하세요.')
+  const annual=form.elements.anniversary.checked, favorite=form.elements.favorite.checked
+  if(!selected.length&&!note.trim()&&!(annual&&title.trim()))return toast(annual?'기념일 이름을 입력해 주세요.':'사진이나 영상, 설명을 추가하세요.')
   const meter=$('#upload-meter')
   meter.max=items.length;meter.value=0;meter.hidden=false
   let saved=0,duplicates=0
@@ -205,6 +223,8 @@ on('#upload','submit',async()=>{
       const suffix=title.trim()&&items.length>1?' · '+(i+1):''
       body.set('title',title.trim().slice(0,56-suffix.length)+suffix)
       body.set('day',day)
+      if(annual&&!saved)body.set('anniversary','1')
+      if(favorite)body.set('favorite','1')
       body.set('note',[note.trim(),m?.note?.trim()].filter(Boolean).join('\n'))
       if(m){
         if(m.file.lastModified>0)body.set('file_day',localDay(m.file.lastModified))
@@ -222,9 +242,14 @@ on('#upload','submit',async()=>{
       meter.value=i+1
     }
     $('#search').value=$('#kind').value=$('#month').value=''
-    if(selected.length)paintFiles();else modal.close()
+    if(selected.length){
+      if(annual&&saved){form.elements.anniversary.checked=false;updateUpload()}
+      paintFiles()
+    }else modal.close()
+    if(saved&&!$('#memories').hidden)location.hash=annual?'anniversaries':favorite?'favorites':'memories'
     await refresh()
-    search()
+    if(data&&!$('#memories').hidden)search()
+    if(!data)return
     toast([saved+'개 저장',duplicates&&duplicates+'개 중복 제외',selected.length&&selected.length+'개 확인 필요'].filter(Boolean).join(' · '))
   }finally{
     uploading=false;modal.oncancel=null;meter.hidden=true
@@ -272,38 +297,44 @@ function showSenses(s){
     else{g.arc(dx,dy,24,0,Math.PI*2);g.fill();g.fillStyle='white';g.beginPath();g.arc(dx+7,dy-9,7,0,7);g.fill()}
   }
   const msg={demo:'모의 시선 · 눈 그림에서 얼굴 위치를 찍어 보세요.',live:s.face?'얼굴 중심을 따라 보고 있어요.':'얼굴을 기다리고 있어요.',error:'카메라 연결을 확인하세요.',off:'카메라 꺼짐'}
-  text('#eye-state',s.mode==='offline'?'모터 서비스 연결 대기':msg[s.camera])
+  const quiet=data.routines.quiet||s.quiet
+  text('#eye-state',quiet?'조용한 시간 · 자동 반응을 쉬고 있어요.':s.mode==='offline'?'모터 서비스 연결 대기':msg[s.camera])
   text('#pet-state',(s.touch==='gpio'?'센서 터치 · ':s.touch==='web'?'화면 터치 · ':'')+
     ({started:s.reaction==='look'?'고개 돌리기':'쓰다듬기 반응',blocked:'동작 대기 중 · 예약하지 않아요',preview:'화면에서만 반응해요'}[s.outcome]||
     (s.gpio==='live'?'터치 센서 연결됨':s.gpio==='error'?'터치 센서 확인 필요':'영상은 저장하지 않아요.')))
-  $('#pet').disabled=s.mode==='offline'
-  c.setAttribute('aria-disabled',s.camera!=='demo')
+  $('#pet').disabled=$('#test-touch').disabled=quiet||s.mode==='offline'
+  $('#pet').hidden=!!quiet||s.mode==='offline'
+  c.setAttribute('aria-disabled',quiet||s.camera!=='demo')
+  c.tabIndex=c.getAttribute('aria-disabled')==='true'?-1:0
 }
 async function senses(action='senses',params){
   clearTimeout(sensorTimer)
-  if(!data||$('#today').hidden||document.hidden||modal.open)return
+  if(!data||($('#today').hidden&&$('#devices').hidden)||document.hidden||modal.open)return
   const version=++senseVersion
   try{
     const r=await api(action,params)
-    if(r&&version===senseVersion&&data)showSenses(r)
+    if(r&&version===senseVersion&&data){
+      showSenses(r)
+      if(action==='touch'&&!$('#today').hidden)touchResponse(r)
+    }
   }catch(err){if(params)toast(err.message)}
   finally{
     if(data&&version===senseVersion)sensorTimer=setTimeout(()=>senses(),liveSense?.camera==='live'?260:850)
   }
 }
-on('#pet','click',()=>senses('touch',{}))
+for(const id of ['#pet','#test-touch'])on(id,'click',()=>senses('touch',{}))
 on('#gaze','click',e=>{
-  if(liveSense?.camera!=='demo')return
+  if(liveSense?.camera!=='demo'||!data||data.routines.quiet||liveSense.quiet)return
   const r=e.currentTarget.getBoundingClientRect()
   return senses('face',{x:(e.clientX-r.x)/r.width,y:(e.clientY-r.y)/r.height})
 })
 on('#gaze','keydown',e=>{
-  if(liveSense?.camera!=='demo')return
+  if(liveSense?.camera!=='demo'||!data||data.routines.quiet||liveSense.quiet)return
   const pos={ArrowUp:[.5,.1],ArrowDown:[.5,.9],ArrowLeft:[.1,.5],ArrowRight:[.9,.5]}[e.key]
   if(pos){e.preventDefault();return senses('face',{x:pos[0],y:pos[1]})}
 })
 async function talkStatus(){
-  if(!data||$('#today').hidden||document.hidden)return
+  if(!data||($('#today').hidden&&$('#devices').hidden)||document.hidden)return
   const state=await api('companion')
   if(!state)return
   if(!thread.length&&!recent)text('#model-state',state.llm?'Qwen3 · 로컬 연결':'기본 응답 · 모델 대기')
@@ -376,6 +407,14 @@ async function loadViewer(n){
   $('#reset-view').hidden=false
 }
 on('#reset-view','click',()=>viewer?.reset())
+// A native file picker can stay open while a background status check starts.
+let statusRead
+function readModelStatus(){
+  if(statusRead)return statusRead
+  const reading=updateJob().finally(()=>{if(statusRead===reading)statusRead=null})
+  statusRead=reading
+  return reading
+}
 async function updateJob(action='',body){
   if(!data||loading)return
   const n=++jobVersion
@@ -420,35 +459,39 @@ on('#generate','click',async()=>{
   form.set('consent','meshy-paid')
   await updateJob('create',form)
 })
-on('#import-glb','change',e=>{
+on('#import-glb','change',async e=>{
   const file=e.target.files[0];e.target.value=''
   if(!file)return
   if(file.size>32*1048576)return toast('GLB는 32 MiB 이하여야 해요.')
+  if(statusRead)await statusRead
+  if(!data)return
+  if(!job||loading||pending())return toast('모델 상태를 확인한 뒤 파일을 다시 골라 주세요.')
   if(job?.ready&&!confirm('기존 로컬 3D 모델을 교체할까요?'))return
   const body=new FormData();body.set('model',file,'model.glb')
   return updateJob('import',body)
 })
 on('#remove-glb','click',()=>{if(confirm('이 서버의 모델만 삭제합니다. Meshy에 저장된 파일은 별도로 관리해야 해요. 삭제할까요?'))return updateJob('delete',{})})
-on('#poll-avatar','click',()=>pending()?updateJob('refresh',{}):updateJob())
+on('#poll-avatar','click',()=>pending()?updateJob('refresh',{}):readModelStatus())
 function pageChange(){
   clearTimeout(jobTimer)
-  if(!data||document.hidden||$('#today').hidden){stopMic(false);clearTimeout(sensorTimer)}
+  if(!data||document.hidden||$('#today').hidden)stopMic(false)
+  if(!data||document.hidden||($('#today').hidden&&$('#devices').hidden))clearTimeout(sensorTimer)
   else {talkStatus().catch(()=>{});senses()}
-  if(data&&!document.hidden&&!$('#studio').hidden)updateJob()
+  if(data&&!document.hidden&&!$('#studio').hidden)readModelStatus()
 }
 window.addEventListener('momo-page',pageChange)
 document.addEventListener('visibilitychange',pageChange)
 window.addEventListener('pagehide',()=>stopMic(false))
 on('#modal','close',()=>{if(!modal.open)senses()})
 window.addEventListener('momo-logout',()=>{
-  senseVersion++;jobVersion++;loading=false;job=null
+  senseVersion++;jobVersion++;loading=false;job=null;statusRead=null
   clearTimeout(jobTimer);clearTimeout(sensorTimer)
   resetChat(false);stopMic(false);closeViewer();clearViews();releasePhotos();endAlbum()
   $('#change').reset();text('#reply-text','')
 })
 setInterval(()=>{
   if(!data||document.hidden)return
-  if(!$('#studio').hidden&&(!job||!pending())&&(!job?.permitted||!job?.key))updateJob()
+  if(!$('#studio').hidden&&(!job||!pending())&&(!job?.permitted||!job?.key))readModelStatus()
   if(!$('#today').hidden&&!thread.length&&!recent)talkStatus().catch(()=>{})
 },15000)
 pageChange()

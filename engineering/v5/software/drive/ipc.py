@@ -8,6 +8,7 @@ import socketserver
 import sqlite3
 import time
 
+from routines import is_quiet
 from .control import Refused
 from .planner import ACTIONS
 
@@ -79,7 +80,12 @@ class Handler(socketserver.BaseRequestHandler):
     def handle(self):
         self.request.settimeout(.12)
         try:
-            response = dispatch(self.server.control, message(self.request))
+            data = message(self.request)
+            if (data.get('command') in ('touch', 'face') or
+                    (data.get('command') == 'allow' and data.get('source') != 'dashboard')):
+                # A setting may have changed between polling ticks. Never delay a stop for SQL.
+                self.server.arrivals.poll(self.server.control)
+            response = dispatch(self.server.control, data)
         except Refused as error:
             response = dict(refused=str(error))
         except (OSError, TypeError, ValueError):
@@ -95,26 +101,30 @@ class Arrivals:
     def __init__(self, db):
         self.path = str(db)
         self.started = time.time()
-        self.seen, _ = self.read()
+        self.seen, _, self.initial_quiet = self.read()
 
     def read(self):
         db = sqlite3.connect(self.path, timeout=.025)
         try:
+            db.execute('BEGIN')
             row = dict(db.execute("SELECT key,value FROM settings WHERE key IN ('arrival_ns','presence')"))
-            return int(row.get('arrival_ns', '0')), row.get('presence')
+            return int(row.get('arrival_ns', '0')), row.get('presence'), is_quiet(db)
         finally:
             db.close()
 
     def poll(self, control):
         try:
-            stamp, state = self.read()
+            stamp, state, quiet = self.read()
         except (sqlite3.Error, ValueError):
+            control.set_quiet(True)
+            self.started = time.time()
             return
+        control.set_quiet(quiet)
         if stamp <= self.seen:
             return
         self.seen = stamp
         when = stamp / 1e9
-        if state == 'home' and when >= self.started:
+        if not quiet and state == 'home' and when >= self.started:
             try:
                 control.start('greet', arrival_at=when)
             except Refused:
@@ -125,6 +135,7 @@ class Service(socketserver.UnixStreamServer):
     def __init__(self, db, control):
         self.control = control
         self.arrivals = Arrivals(db)
+        control.set_quiet(self.arrivals.initial_quiet)
         self.db = db
         pathname = address(db)
         if os.path.lexists(pathname):

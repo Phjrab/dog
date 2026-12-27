@@ -52,6 +52,13 @@ class Senses:
         if name == 'look':
             self.gaze = Gaze()  # Do not replay detections from before the permit.
 
+    def discard_pending(self):
+        # After quiet hours, require a new press and a new run of gaze samples.
+        self.since = self.c.clock()
+        # An active gaze's safety guard must still see the current target.
+        if self.c.action != 'look' or self.c.phase not in ('starting', 'playing'):
+            self.gaze = Gaze()
+
     def _state(self, name):
         if not self.live[name]:
             return 'demo' if name == 'look' and not self.c.link.hardware else 'off'
@@ -68,9 +75,9 @@ class Senses:
                 point = None
             face = dict(x=round(point[0],3), y=round(point[1],3)) if point else None
             shown = now < self.event_until
-            ready = {k:(base['manual'] if not self.c.link.hardware else
+            ready = {k:not base['quiet'] and (base['manual'] if not self.c.link.hardware else
                         self.c.permit == k and self.physical_ready(k)) for k in EVENTS}
-            return dict(mode=base['mode'], camera=state, gpio=self._state('pet'), face=face,
+            return dict(mode=base['mode'], quiet=base['quiet'], camera=state, gpio=self._state('pet'), face=face,
                         touch=self.touch if now < self.touch_until else '',
                         reaction=self.event if shown else '', outcome=self.result if shown else '',
                         ready=ready, expires_in=base['expires_in'] if self.c.permit in EVENTS else 0)

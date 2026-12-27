@@ -16,6 +16,9 @@ import wave
 
 from flask import abort, jsonify, request
 from store import connect, cards
+from routines import manual_only
+from keepsakes import diary_question
+from datetime import date
 
 MODEL = 'momo-qwen'
 SLOT = threading.BoundedSemaphore(1)
@@ -205,9 +208,18 @@ def talk(db,prompt,history,*,pin=0,recent=0,remember=True):
     if remember:
         from memory_match import match
         with connect(db) as conn:
-            result=match(cards(conn),prompt.strip(),pin=pin,recent=recent)
+            # In manual mode even a previous match is not an explicit choice.
+            allowed = pin or not manual_only(conn)
+            items=cards(conn) if allowed else []
+            diary=diary_question(items,prompt,date.today(),pin=pin,allowed=allowed)
+            if diary:
+                return diary
+            result=match(items,prompt.strip(),pin=pin,recent=recent if allowed else 0)
         source=result['item']
         reason=result['reason']
+        if not allowed and result['asking']:
+            return dict(reply='어떤 이야기일까? 앨범에서 함께 이야기할 추억을 골라 줘.',
+                        engine='search',id=0,reason='')
         if source is None and result['asking']:
             return dict(reply='보관함에서 그 기억을 찾지 못했어. 그날의 장소나 이야기를 조금 더 들려줄래?',
                            engine='search',id=0,reason='')
@@ -222,6 +234,8 @@ def talk(db,prompt,history,*,pin=0,recent=0,remember=True):
             engine='basic'
         if source:
             with connect(db) as conn:
+                if not pin and manual_only(conn):
+                    abort(409,'추억 설정이 바뀌었어요. 앨범에서 직접 골라 주세요.')
                 row=conn.execute('SELECT title,day,note FROM memories WHERE id=?',(source['id'],)).fetchone()
             if not row or any(row[k]!=source[k] for k in row.keys()):
                 abort(409,'대화 중 기록이 바뀌었어요. 다시 물어봐 주세요.')

@@ -120,6 +120,11 @@ def add(path,text_value):
     note=text_value(request.form,'note',480)
     day=date_input(text_value(request.form,'day',10))
     fallback=date_input(text_value(request.form,'file_day',10)) or date.today().isoformat()
+    marks = [request.form.get(field,'0') for field in ('favorite','anniversary')]
+    if any(value not in ('0','1') for value in marks):
+        abort(400,'좋아하는 추억과 기념일 표시를 확인해 주세요.')
+    if marks[1] == '1' and not day:
+        abort(400,'기념일의 기준 날짜를 골라 주세요.')
     files=[(key,f) for key in request.files for f in request.files.getlist(key) if f.filename]
     if len(files)>1 or any(k not in ('photo','video') for k,f in files):
         abort(400,'한 번에 한 파일씩 저장해 주세요.')
@@ -142,7 +147,7 @@ def add(path,text_value):
             clip,thumb,duration=movie_bytes(file,path.parent)
         else:
             photo,thumb,stamp=photo_bytes(file)
-    if not (note or photo or clip):
+    if not (note or photo or clip or (title and marks[1] == '1')):
         abort(400,'메모를 쓰거나 사진, 영상을 올려 주세요.')
     day=day or stamp or fallback
     if not title:
@@ -161,6 +166,9 @@ def add(path,text_value):
             abort(409,'미디어 한도 1 GiB 또는 저장 공간을 확인해 주세요.')
         number=db.execute('INSERT INTO memories(title,note,day,photo,thumb) VALUES(?,?,?,?,?)',
                           (title,note,day,photo,thumb)).lastrowid
+        if '1' in marks:
+            db.execute('INSERT INTO memory_marks(memory,favorite,anniversary) VALUES(?,?,?)',
+                       (number, *map(int, marks)))
         if digest:
             db.execute('INSERT INTO media(memory,fingerprint,video,duration) VALUES(?,?,?,?)',
                        (number,digest,clip,duration))

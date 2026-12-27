@@ -6,7 +6,10 @@ import secrets
 import sqlite3
 import time
 from contextlib import contextmanager
+from datetime import date
 from pathlib import Path
+
+from keepsakes import occasions
 
 PUBLIC_KEYS = ('name', 'presence', 'source', 'changed', 'message', 'highlight', 'ble_seen')
 MAX_MEMORIES = 250
@@ -44,6 +47,10 @@ def init(root=None):
             CREATE TABLE IF NOT EXISTS media(
               memory INTEGER PRIMARY KEY REFERENCES memories(id) ON DELETE CASCADE,
               fingerprint TEXT NOT NULL UNIQUE, video BLOB, duration INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE IF NOT EXISTS memory_marks(
+              memory INTEGER PRIMARY KEY REFERENCES memories(id) ON DELETE CASCADE,
+              favorite INTEGER NOT NULL DEFAULT 0 CHECK(favorite IN (0,1)),
+              anniversary INTEGER NOT NULL DEFAULT 0 CHECK(anniversary IN (0,1)));
             INSERT OR IGNORE INTO settings VALUES('name','솜이'),('presence','unknown'),
               ('changed','0'),('highlight','0'),('ble_seen','0');
         """)
@@ -88,10 +95,18 @@ def pair(db, code):
 
 
 def cards(db):
-    return [dict(r) for r in db.execute(
+    rows = db.execute(
         '''SELECT id,title,note,day,photo IS NOT NULL AS photo,
-           COALESCE(a.duration,0) AS duration FROM memories m
-           LEFT JOIN media a ON a.memory=m.id ORDER BY day DESC,id DESC''')]
+           COALESCE(a.duration,0) AS duration,k.favorite,k.anniversary FROM memories m
+           LEFT JOIN media a ON a.memory=m.id
+           LEFT JOIN memory_marks k ON k.memory=m.id ORDER BY day DESC,id DESC''')
+    return [dict(r, favorite=bool(r['favorite']), anniversary=bool(r['anniversary']))
+            for r in rows]
+
+
+def _next(items, previous):
+    start = next((i + 1 for i, m in enumerate(items) if m['id'] == previous), 0)
+    return items[start % len(items)]
 
 
 def recall(db, query='', memory_id=0):
@@ -112,37 +127,64 @@ def recall(db, query='', memory_id=0):
         if not score(item):
             item = None
     else:
-        previous = int(get(db, 'highlight', 0))
-        start = next((i + 1 for i, m in enumerate(items) if m['id'] == previous), 0)
-        item = items[start % len(items)]
+        item = _next(items, int(get(db, 'highlight', 0)))
     if item is None:
         return {'reply': '그 기억을 찾지 못했어요. 사진 제목이나 메모에 쓴 낱말을 말해 주세요.', 'id': 0}
+    return _story(item)
+
+
+def _story(item, years=None):
     detail = item['note'][:96] + ('…' if len(item['note']) > 96 else '')
-    text = f'“{item["title"]}” 기억나요? '
-    text += f'그때 이렇게 적어 줬어요. “{detail}”' if detail else ('그날의 영상을 같이 봐요.' if item['duration'] else '그날 찍은 사진을 같이 봐요.')
+    text = f'“{item["title"]}” 기억나?'
+    if years:
+        text += f' {years}년 전 오늘이야.'
+    if detail:
+        text += f' 그때 이렇게 적어 줬어. “{detail}”'
+    elif item['duration']:
+        text += ' 그날 영상을 같이 볼까?'
+    elif item['photo']:
+        text += ' 그날 찍은 사진을 같이 볼까?'
     return {'reply': text, 'id': item['id']}
+
+
+def _welcome(db, today, automatic):
+    cutoff = today.isoformat()
+    items = [m for m in cards(db) if m['day'] <= cutoff] if automatic else []
+    if not items:
+        return {'reply': '기다렸어. 오늘 하루는 어땠어?', 'id': 0}
+    events = {e['id']: e['years'] for e in occasions(items, today) if not e['days']}
+    marked = ([m for m in items if m['id'] in events] or
+              [m for m in items if m['favorite']])
+    if not marked:
+        return _story(_next(items, int(get(db, 'highlight', 0))))
+    # The away transition clears highlight, so rotate marked greetings independently.
+    item = _next(marked, int(get(db, 'last_welcome', 0)))
+    put(db, last_welcome=item['id'])
+    return _story(item, events.get(item['id']))
 
 
 def presence(db, state, source, now=None):
     """Return False on duplicates. BLE absence can clear only an earlier BLE arrival."""
+    from routines import is_quiet, manual_only
+
     prior = get(db, 'presence')
     if source == 'ble' and state == 'away' and get(db, 'source') != 'ble':
         return False
-    if state == prior and get(db, 'source') == source:
+    if state == prior:
+        if source != 'ble' and get(db, 'source') != source:
+            put(db, source=source)
         return False
     changed = int(time.time()) if now is None else int(now)
+    quiet = is_quiet(db, changed)
     if state == 'home':
-        result = recall(db) if cards(db) else {'reply': '기다렸어요. 오늘 하루는 어땠어요?', 'id': 0}
-        message = '다녀왔어요? ' + result['reply']
+        result = _welcome(db, date.fromtimestamp(changed), not quiet and not manual_only(db))
+        message = '어서 와! ' + result['reply']
+        # Suppressed arrivals must never trigger a delayed gesture after quiet hours.
+        arrival = time.time_ns() if now is None else changed * 10**9
+        put(db, arrival_ns=0 if quiet else arrival)
     else:
-        result, message = {'id': 0}, '조심히 다녀와요. 돌아오면 꼬리를 흔들며 반겨 줄게요.'
-    if prior != state:
-        if state == 'home':
-            # The separate PWM service reacts only to new, committed transitions.
-            put(db, arrival_ns=time.time_ns() if now is None else changed * 10**9)
-        put(db, changed=changed, presence=state, source=source,
-            message=message, highlight=result['id'])
-        return True
-    if source != 'ble':
-        put(db, source=source)
-    return False
+        result = {'id': 0}
+        message = '조심히 다녀와.' if quiet else '조심히 다녀와. 이따 또 보자!'
+    put(db, changed=changed, presence=state, source=source,
+        message=message, highlight=result['id'], welcome_day=date.fromtimestamp(changed).isoformat())
+    return True

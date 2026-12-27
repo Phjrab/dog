@@ -1,5 +1,6 @@
 """Local home server. Run: python server.py [serve|pair|reset]."""
 import argparse
+from datetime import datetime
 import ipaddress
 import os
 import secrets
@@ -13,6 +14,8 @@ from flask import Flask, Response, abort, jsonify, request, send_file
 import archive
 import local_ai
 import avatar
+import keepsakes
+import routines
 from werkzeug.exceptions import HTTPException
 
 from drive.ipc import call as drive_call, Refused, ACTIONS
@@ -172,9 +175,23 @@ def create_app(home=None, origin=None, output=None):
             data['server'] = status(path.parent)
             data.update(phone=bool(get(db, 'phone_hash')), video=(assets/'greeting.mp4').is_file(),
                         tls=secure, movie_upload=bool(archive.ffmpeg()), memories=cards(db))
+            current = datetime.now()
+            data['routines'] = routines.snapshot(db, current)
+            greeting_day = get(db, 'welcome_day')
+            data['greeting_motion'] = get(db,'arrival_ns','0') != '0'
+            if greeting_day and greeting_day != data['routines']['today']:
+                data.update(message='',highlight='0')
+            data['occasions'] = keepsakes.occasions(data['memories'], current.date())
             data['devices'] = db.execute('SELECT COUNT(*) FROM sessions WHERE expires>?',
                                          (int(time.time()),)).fetchone()[0]
             return jsonify(data)
+
+    @app.post('/api/routines')
+    def update_routines():
+        changes = payload()
+        with connect(path, True) as db:
+            routines.save(db, changes)
+            return jsonify(routines.snapshot(db, datetime.now()))
 
     @app.get('/api/drive')
     def drive_state():
@@ -233,12 +250,15 @@ def create_app(home=None, origin=None, output=None):
         data = payload()
         prompt = text_value(data, 'query', 120)
         memory = data.get('id', 0)
-        if type(memory) is not int or memory < 0:
+        if type(memory) is not int or not 0 <= memory < 2**53:
             abort(400)
         with connect(path, True) as db:
+            manual = routines.manual_only(db)
+            if manual and not memory:
+                return jsonify(reply='앨범에서 이야기할 추억을 직접 골라 줘.', id=0)
             reply = recall(db, prompt, memory)
-            if reply['id']:
-                put(db, highlight=reply['id'], message=reply['reply'])
+            if reply['id'] and not manual:
+                put(db, highlight=reply['id'], message=reply['reply'], welcome_day='')
         return jsonify(reply)
 
     @app.post('/api/memories')
@@ -299,6 +319,7 @@ def create_app(home=None, origin=None, output=None):
         except Refused as exc:
             abort(409,str(exc))
 
+    keepsakes.attach(app,path)
     local_ai.attach(app,path)
     archive.attach(app,path)
     avatar.attach(app,path)

@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f7f7f3">
-<title>모모 · 말티즈 홈</title>
+<meta name="theme-color" content="#fcfaf5">
+<title>모모 · 함께한 날들</title>
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css">
 <link rel="stylesheet" href="/static/home.css">
 <script src="/static/app.js" defer></script>
 <script src="/static/home.js" defer></script>
+<script src="/static/diary.js" defer></script>
 </head>
 <body>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -22,7 +23,9 @@
 <symbol id="send" viewBox="0 0 24 24"><path d="M12 19V5m-7 7 7-7 7 7"/></symbol>
 <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-<symbol id="spark" viewBox="0 0 24 24"><path d="M10 4q0 9-8 9 8 0 8 9 0-9 8-9-8 0-8-9Zm9-3v6m-3-3h6"/></symbol>
+<symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18m-13 4h1m3 0h1m3 0h1m-9 3h1m3 0h1"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20.8 14A9.2 9.2 0 0 1 10 3.2 9.2 9.2 0 1 0 20.8 14Z"/><path d="M17 3v5m-2.5-2.5h5M21 10h.1"/></symbol>
+<symbol id="bubble" viewBox="0 0 24 24"><path d="M21.5 11.4c0 5-4 8.3-9.3 8.3-1.5 0-3-.2-4.3-.8l-4.6 1.8 1-4.2a8 8 0 0 1-1.8-5.1C2.5 6.4 6.6 3 12 3s9.5 3.4 9.5 8.4Z"/><path d="M8 11h.1m4 0h.1m4 0h.1"/></symbol>
 <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4v16l13-8Z"/></symbol>
 <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 6v12m8-12v12"/></symbol>
 <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21C8 17 2 13 2 8a5.4 5.4 0 0 1 10-2 5.4 5.4 0 0 1 10 2c0 5-6 9-10 13Z"/></symbol>
@@ -30,11 +33,11 @@
 </svg>
 <div id="sign" hidden>
   <div class="sign-card">
-    <img src="/poster" alt="말티즈 로봇" width="580" height="320">
+    <img src="/static/walk.webp" alt="바닷가를 달리는 말티즈" width="580" height="320">
     <form id="pair-form">
-      <div class="brand"><svg><use href="#paw"/></svg>모모</div>
+      <div class="brand"><img src="/static/icon.svg" alt="">모모</div>
       <h1>기기를 연결해요</h1>
-      <p>이미 연결한 기기의 ‘기기 관리’에서 받은 번호를 입력해 주세요. 처음이라면 서버에서 <code>python server.py pair</code>를 실행하세요.</p>
+      <p>처음이라면 모모를 실행한 터미널에 나온 번호를 입력하세요. 다른 기기를 연결할 때는 기기 관리에서 새 번호를 받을 수 있어요.</p>
       <label>일회용 연결 번호<input id="pin" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" placeholder="8자리 숫자" required></label>
       <button class="primary">연결하기</button>
       <span id="pair-error" role="alert"></span>
@@ -44,62 +47,79 @@
 <div id="app" hidden>
 <header>
   <div class="wrap bar">
-    <a href="#today" class="brand"><svg><use href="#paw"/></svg>모모</a>
+    <a href="#today" class="brand"><img src="/static/icon.svg" alt="">모모</a>
     <nav aria-label="메인 메뉴">
       <a href="#today"><svg><use href="#home"/></svg>오늘</a>
-      <a href="#memories"><svg><use href="#album"/></svg>추억 보관함</a>
+      <a href="#memories"><svg><use href="#album"/></svg>추억 앨범</a>
       <a href="#studio"><svg><use href="#paw"/></svg>내 강아지 3D</a>
       <a href="#devices"><svg><use href="#settings"/></svg>기기 관리</a>
     </nav>
-    <span class="online"><i></i><span id="connected">로컬 서버 연결됨</span></span>
+    <div class="tools">
+      <span class="online"><i></i><span id="connected">연결됨</span></span>
+      <button data-routines class="quiet-link" aria-label="조용한 시간과 추억 설정" title="조용한 시간과 추억 설정"><svg><use href="#moon"/></svg><span id="quiet-label">조용한 시간</span></button>
+      <button class="primary" data-add><svg><use href="#plus"/></svg>추억 추가</button>
+    </div>
     <button id="quick-stop" type="button" hidden>동작 정지</button>
   </div>
 </header>
 <main class="wrap">
   <section id="today" hidden>
-    <div class="heading">
-      <div><div class="date" id="date"></div><h1><span class="pet">솜이</span>의 하루</h1></div>
-      <button class="primary" data-add><svg><use href="#plus"/></svg>추억 추가</button>
-    </div>
-    <div class="grid">
-      <div class="stage">
-        <video id="movie" aria-label="귀가 인사 동작 렌더링" preload="metadata" playsinline muted poster="/poster"></video>
-        <span class="badge">3D 미리보기</span>
-        <div class="stage-controls">
-          <button id="play-btn" class="transparent" disabled><svg><use href="#play"/></svg><span>인사 동작 보기</span></button>
-          <small id="motion-kind">머리 · 꼬리</small>
+    <div class="landscape">
+      <div class="hello">
+        <div class="date" id="date"></div>
+        <h1><span class="pet">솜이</span>의 하루<svg class="doodle" viewBox="0 0 40 40" aria-hidden="true"><path d="M17 35C2 13 3 4 10 4q6 0 10 14C31-1 51 8 18 34Z"/></svg></h1>
+        <div class="greetings">
+          <button id="arrive" class="primary"></button>
+          <button id="play-btn" disabled><svg><use href="#play"/></svg><span>인사 동작 보기</span></button>
         </div>
       </div>
-      <div class="side">
-        <article class="arrival">
-          <div><h2 id="at-home">귀가 알림</h2><p id="last-seen"></p></div>
-          <button id="arrive" class="tint"></button>
-        </article>
-        <article class="talk">
-          <div class="row"><div class="tabs"><button id="chat-tab" aria-pressed="true">교감 대화</button><button id="memory-tab" aria-pressed="false">추억 찾기</button></div><button id="speak" class="icon" aria-label="내 기기에서 읽기" title="내 기기에서 읽기"><svg><use href="#volume"/></svg></button></div>
-          <p id="last-question" hidden></p>
-          <div class="reply" aria-live="polite"><p id="reply-text"></p><button class="link" id="open-recall" hidden></button></div>
-          <div class="chat-meta"><span id="model-state">로컬 대화</span><button id="reset-talk">대화 지우기</button></div>
-          <form id="ask"><input type="text" maxlength="300" spellcheck="false" autocomplete="off" aria-label="강아지에게 말하기" placeholder="오늘은 같이 걷던 바다가 생각나" required><button class="primary icon" aria-label="보내기"><svg><use href="#send"/></svg></button></form>
-          <div id="chat-options"><label class="inline-check"><input id="use-memory" type="checkbox" checked>내 추억 참고</label>
-          <button class="tint" id="mic" disabled>음성 입력</button></div>
-          <button class="subtle" id="remember" hidden>다른 추억 들려줘 <svg><use href="#next"/></svg></button>
-        </article>
+      <button id="pet" hidden aria-label="강아지 쓰다듬기" title="쓰다듬기" disabled><svg><use href="#heart"/></svg><span>쓰다듬기</span></button>
+      <div class="preview" hidden>
+        <video id="movie" aria-label="귀가 인사 동작 렌더링" preload="metadata" playsinline muted poster="/poster"></video>
+        <button class="icon" id="end-preview" aria-label="미리보기 닫기"><svg><use href="#close"/></svg></button>
+        <small id="motion-kind">머리 · 꼬리</small>
       </div>
+      <div id="feedback" role="status" hidden></div>
     </div>
-    <article class="sense"><div class="signal"><canvas id="gaze" width="340" height="144" tabindex="0" aria-label="모의 얼굴 위치. 방향키 또는 클릭으로 조절"></canvas></div>
-      <div class="sense-copy"><h2>눈 맞추기</h2><p id="eye-state">센서 상태를 확인하고 있어요.</p><small id="pet-state"></small></div>
-      <button id="pet" class="tint"><svg><use href="#heart"/></svg>쓰다듬기</button>
-    </article>
-    <div class="section-head row"><h2>최근 남긴 추억</h2><a href="#memories">전체 보기 <svg><use href="#next"/></svg></a></div>
-    <div id="recent" class="cards"></div>
+    <div class="journal">
+      <section class="talk" aria-label="이야기">
+        <div class="row">
+          <div class="tabs">
+            <button id="chat-tab" aria-pressed="true"><svg><use href="#bubble"/></svg>대화</button>
+            <button id="memory-tab" aria-pressed="false">추억 찾기</button>
+          </div>
+          <div class="chat-meta"><button id="reset-talk">대화 지우기</button><button id="speak" class="icon" aria-label="소리 내어 읽기" title="소리 내어 읽기"><svg><use href="#volume"/></svg></button></div>
+        </div>
+        <p id="last-question" hidden></p>
+        <div class="reply" aria-live="polite"><img src="/static/icon.svg" width="42" height="40" alt=""><div><p id="reply-text"></p><button class="link" id="open-recall" hidden></button></div></div>
+        <form id="ask"><input type="text" maxlength="300" spellcheck="false" autocomplete="off" aria-label="강아지에게 말하기" placeholder="이야기를 들려주세요" required><button class="primary icon" aria-label="보내기"><svg><use href="#send"/></svg></button></form>
+        <div id="chat-options">
+          <label class="inline-check"><input id="use-memory" type="checkbox" checked>내 추억 참고</label>
+          <button id="pick-one" hidden>앨범에서 고르기</button>
+          <button data-routines id="recall-policy">추억 설정</button>
+          <button id="mic" disabled>음성 입력</button>
+        </div>
+        <button class="subtle" id="remember" hidden>다른 추억 들려줘 <svg><use href="#next"/></svg></button>
+      </section>
+      <section id="dates">
+        <div class="row"><h2><svg><use href="#calendar"/></svg>기념일</h2><button class="text-add" data-add="annual"><svg><use href="#plus"/></svg>기념일 추가</button></div>
+        <div id="upcoming"></div>
+        <a class="more" href="#anniversaries" hidden>기념일 모두 보기 <svg><use href="#next"/></svg></a>
+      </section>
+    </div>
+    <section id="picks">
+      <div class="section-head row"><h2 id="recent-title">최근 추억</h2><a href="#memories">앨범 열기 <svg><use href="#next"/></svg></a></div>
+      <div id="recent" class="cards"></div>
+    </section>
   </section>
   <section id="memories" hidden>
-    <div class="heading"><div><div class="date" id="count"></div><h1>추억 보관함</h1></div><button class="primary" data-add><svg><use href="#plus"/></svg>추억 추가</button></div>
+    <div class="heading"><div><div class="date" id="count"></div><h1>추억 앨범</h1></div><button id="watch-all" class="tint"><svg><use href="#play"/></svg>이어보기</button></div>
+    <div class="album-nav"><a href="#memories">전체</a><a href="#favorites"><svg><use href="#heart"/></svg>좋아하는 추억</a><a href="#anniversaries"><svg><use href="#calendar"/></svg>기념일</a></div>
     <div class="filters"><input id="search" type="search" aria-label="제목, 날짜와 설명 검색" placeholder="제목 · 설명 · 날짜로 찾기">
     <select id="kind" aria-label="추억 유형"><option value="">모든 추억</option><option value="photo">사진</option><option value="video">동영상</option><option value="note">글</option></select>
     <select id="month" aria-label="월별 추억"><option value="">전체 기간</option></select>
-    <button id="watch-all" class="tint"><svg><use href="#play"/></svg>이어보기</button></div>
+    </div>
+    <div class="row" id="album-tools"><span id="result-count" role="status"></span><button id="clear-filters" hidden>검색 조건 지우기</button></div>
     <div id="shelf" class="cards"></div>
   </section>
   <section id="studio" hidden>
@@ -129,7 +149,15 @@
     </div>
   </section>
   <section id="devices" hidden>
-    <div class="heading"><div><div class="date">말티즈 V5</div><h1>기기 관리</h1></div></div>
+    <div class="heading"><div><div class="date"><span class="pet">솜이</span> · 모모 R4</div><h1>기기 관리</h1></div></div>
+    <div class="settings choices">
+      <article><h2>추억과 조용한 시간</h2><p id="summary"></p><button class="tint" data-routines>설정 바꾸기</button></article>
+      <article><h2 id="at-home">귀가 알림</h2><p id="last-seen"></p><p>대화 상태 · <span id="model-state">로컬 대화</span></p></article>
+    </div>
+    <article class="sense"><div class="signal"><canvas id="gaze" width="340" height="144" tabindex="0" aria-label="모의 얼굴 위치. 방향키 또는 클릭으로 조절"></canvas></div>
+      <div class="sense-copy"><h2>눈 맞추기</h2><p id="eye-state">센서 상태를 확인하고 있어요.</p><small id="pet-state"></small></div>
+      <button id="test-touch" class="tint"><svg><use href="#heart"/></svg>쓰다듬기</button>
+    </article>
     <article class="drive" aria-labelledby="drive-title">
       <div class="row drive-title">
         <h2 id="drive-title">머리와 꼬리 <span id="drive-mode">확인 중</span></h2>
@@ -160,35 +188,59 @@
       <article><h2>내 기기 <span id="devices-count"></span></h2><p id="session-status"></p><div class="actions"><button class="tint" id="new-code">연결 번호 발급</button><button class="plain" id="logout">이 기기 연결 해제</button></div></article>
       <article><h2>귀가 감지</h2><p id="ble-line"></p><p id="phone-line"></p><div class="actions"><button class="tint" id="new-token">휴대폰 자동화 연결</button><button class="plain" id="revoke" hidden>키 폐기</button></div></article>
       <article><h2>서버 상태</h2><p id="metrics"></p><p>로봇 전원과 관련된 수치는 전원 관리 보드 연결 후 확인할 수 있어요.</p></article>
-      <article><h2>로컬 보관 정책</h2><p>사진·영상·설명은 집 안 서버에 보관해요. 대화는 저장하지 않고 최근 두 차례만 이 화면에서 참고해요. 3D 변환에 따로 동의한 사진만 Meshy로 전송해요.</p><p>제목, 날짜, 직접 적은 설명을 기억해요. 기기에서 한국어 음성을 지원하면 소리 내 읽을 수 있어요.</p></article>
+      <article><h2>추억과 대화 기록</h2><p>사진·영상·설명은 집 안 서버에 보관해요. 대화는 저장하지 않고 최근 두 차례만 이 화면에서 참고해요. 3D 변환에 따로 동의한 사진만 Meshy로 전송해요.</p><p>제목, 날짜, 직접 적은 설명을 기억해요. 기기에서 한국어 음성을 지원하면 소리 내 읽을 수 있어요.</p></article>
       <article><h2>연결 관리</h2><p>다른 기기의 로그인과 미사용 연결 번호, 휴대폰 자동화 키, 3D 생성 허용을 해제합니다.</p><button class="plain" id="revoke-others">다른 기기 연결 끊기</button></article>
     </div>
   </section>
 </main>
-<footer class="wrap">MOMO &nbsp; / &nbsp; 말티즈 V5 &nbsp; · &nbsp; 로컬 서버 &nbsp; · &nbsp; R3 교감 실험</footer>
+<footer class="wrap">모모 &nbsp; · &nbsp; 추억은 집 안에 보관해요.</footer>
 </div>
-<dialog id="modal"><div class="modal-pad">
+<dialog id="modal" aria-labelledby="modal-title"><div class="modal-pad">
   <div class="row"><h2 id="modal-title">추억 추가</h2><button class="icon" id="close-dialog" aria-label="닫기"><svg><use href="#close"/></svg></button></div>
   <form id="upload" hidden>
     <label class="file"><svg><use href="#album"/></svg><span id="file-label">사진과 영상 여러 개 선택</span><small>사진 8 MiB · 영상 64 MiB / 60초 · 최대 30개</small><input type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,.mov" name="photo"></label>
     <div id="file-preview"></div>
     <label>제목<input name="title" placeholder="비워 두면 날짜와 종류로 정리해요" maxlength="56"></label>
-    <label>기억할 날<input name="day" type="date"></label><small class="hint">날짜를 비우면 사진 촬영일, 파일 수정일, 등록일 순으로 정리합니다.</small>
-    <label>공통 설명<textarea name="note" placeholder="어디서 무슨 일이 있었나요? 직접 적은 내용이 대화의 기억이 돼요." maxlength="480" rows="3"></textarea></label>
+    <label>기억할 날<input name="day" type="date"></label><small class="hint" id="day-tip">날짜를 비우면 사진 촬영일, 파일 수정일, 등록일 순으로 정리합니다.</small>
+    <label>설명<textarea name="note" placeholder="어디서 무슨 일이 있었나요? 직접 적은 내용이 대화의 기억이 돼요." maxlength="480" rows="3"></textarea></label>
+    <div class="mark-options">
+      <label class="inline-check"><input type="checkbox" name="favorite">좋아하는 추억</label>
+      <label class="inline-check"><input type="checkbox" name="anniversary">매년 기념하기</label>
+    </div>
     <progress max="1" id="upload-meter" hidden></progress><button class="primary">추억 저장</button>
   </form>
   <div id="detail" hidden>
     <img id="photo" alt="추억 사진" hidden>
     <video id="memory-film" playsinline controls preload="metadata" hidden></video>
-    <small id="photo-day"></small><p id="photo-note"></p>
+    <div class="row detail-date"><small id="photo-day"></small>
+      <div class="mark-options">
+        <button id="like" aria-label="좋아하는 추억" aria-pressed="false"><svg><use href="#heart"/></svg>좋아요</button>
+        <button id="annual" aria-pressed="false"><svg><use href="#calendar"/></svg>기념일</button>
+      </div>
+    </div>
+    <small id="annual-note" hidden></small><p id="photo-note"></p>
     <div id="sequence" class="row" hidden><button class="tint" id="prior">이전</button><button class="plain" id="pause-album">일시정지</button><button class="tint" id="after">다음</button></div>
-    <div class="actions"><button class="primary" id="retell">함께 이야기하기</button><button id="edit" class="tint">설명 수정</button><button id="erase" class="plain">추억 삭제</button></div>
+    <div class="actions"><button class="primary" id="retell">함께 이야기하기</button><button id="edit" class="tint">수정</button><button id="erase" class="plain">추억 삭제</button></div>
   </div>
   <form id="change" hidden>
     <label>제목<input name="title" maxlength="56" required></label>
     <label>날짜<input type="date" name="day" required></label>
     <label>기억할 설명<textarea name="note" maxlength="480" rows="5"></textarea></label>
     <button class="primary">수정 저장</button>
+  </form>
+  <form id="routines" hidden>
+    <p class="hint">연결한 모든 기기에 같은 설정을 사용해요.</p>
+    <label class="switch"><span>내가 고른 추억만<small>첫 화면과 귀가 인사에 추억을 띄우지 않아요. 앨범에서 ‘함께 이야기하기’를 누른 추억만 대화에 써요.</small></span><input name="manual_only" type="checkbox" role="switch"></label>
+    <div class="rule"></div>
+    <label class="switch"><span>지금부터 조용히<small>직접 끌 때까지 계속돼요.</small></span><input name="quiet_now" type="checkbox" role="switch"></label>
+    <label class="switch"><span>매일 조용한 시간</span><input name="quiet_enabled" type="checkbox" role="switch"></label>
+    <div id="schedule">
+      <label>시작<input name="quiet_start" type="time" required></label>
+      <label>끝<input name="quiet_end" type="time" required></label>
+    </div>
+    <p id="schedule-status" class="hint"></p>
+    <p class="hint">조용한 시간에는 자동 인사 동작, 시선·터치 반응과 읽어주기를 쉬어요. 이미 시작한 동작은 마치며, 기기 관리에서 직접 실행하거나 멈출 수 있어요.</p>
+    <button class="primary">저장하기</button>
   </form>
   <div id="secret" hidden><p id="secret-note"></p><pre id="secret-data"></pre><button class="primary" id="copy">복사하기</button></div>
   <p id="form-error" role="alert"></p>

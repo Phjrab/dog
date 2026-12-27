@@ -2,11 +2,13 @@
 import argparse
 import os
 import shutil
+import sqlite3
 import subprocess
 from werkzeug.exceptions import HTTPException
 
 from local_ai import speech_config, talk, transcribe
-from store import init
+from routines import is_quiet
+from store import connect, init
 
 
 def record(device,seconds):
@@ -64,7 +66,13 @@ def main():
             history=[] if recent or result['engine']=='search' else (history+[[prompt,reply]])[-2:]
             print(result['engine'],'·',reply)
             if args.speak:
-                speak(reply)
+                # Recheck after inference, then close the transaction before starting speech.
+                with connect(db) as conn:
+                    quiet = is_quiet(conn)
+                if not quiet:
+                    speak(reply)
+        except sqlite3.Error:
+            print('저장소 연결을 확인하세요. 대답은 소리 내 읽지 않았어요.')
         except (HTTPException,subprocess.SubprocessError,OSError):
             print('장치·음성 엔진과 현재 처리 중인 요청을 확인하세요.')
         except (EOFError,KeyboardInterrupt):
