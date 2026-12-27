@@ -75,6 +75,8 @@ export MOMO_WHISPER="$R/whisper-build/bin/whisper-cli"
 
 ![말티즈 예제 GLB를 직접 가져온 화면](studio-r3.png)
 
+[생성한 모델의 관절 확인과 동작 비교](RIG.ko.md)
+
 **키 없이 시험**하려면 ‘내 강아지 3D → GLB 불러오기’에서 제공한 Maltese-display.glb를 선택한다. 파일은 통풍 설계 전의 4색 외관에서 가져온 정적 예시다. 애니메이션, 외부 주소, 별도 텍스처 파일이나 필수 압축 확장이 없는 32 MiB 이하의 정적 GLB 2.0 부분집합을 지원한다. 현재 모델 하나를 가족 기기가 공유한다. 새 모델이 준비되면 교체되므로 기존 파일을 먼저 저장한다.
 
 **실제 생성**은 [Meshy 다중 이미지 API](https://docs.meshy.ai/en/api/multi-image-to-3d)에만 연결한다. Jetson의 전용 계정으로 아래 명령을 실행한다. API 키는 명령행이나 웹에 입력하지 않는다.

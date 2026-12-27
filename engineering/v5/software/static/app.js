@@ -195,6 +195,7 @@ function draw(prev){
   const changed=first||JSON.stringify(prev.memories)!==JSON.stringify(data.memories)
   updateDiary(prev,changed)
   updateCover(prev)
+  MomoPersonal.sync(data.avatar)
   MomoLife.update(data,prev)
   if(prev&&isHome&&prev.presence!=='home'&&data.greeting_motion)MomoLife.activity('greet')
   if(changed||prev.routines.today!==data.routines.today){

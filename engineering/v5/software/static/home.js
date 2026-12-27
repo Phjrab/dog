@@ -348,7 +348,7 @@ async function talkStatus(){
   $('#mic').title=speechReady?'최대 15초, 로컬 음성 인식':'Jetson에 Whisper를 설치하세요.'
 }
 
-let photos=[],job,jobTimer,loading=false,viewer=null,jobVersion=0
+let photos=[],job,jobTimer,loading=false,jobVersion=0
 const pending=()=>['sending','running'].includes(job?.state)
 function views(){
   const list=$('#angle-list');list.replaceChildren()
@@ -389,29 +389,6 @@ on('#views','change',e=>{
   views()
 })
 on('#consent','change',toggleJob)
-function closeViewer(){
-  viewer?.dispose()
-  viewer=null
-  $('#avatar-canvas').hidden=true;$('#model-stage img').hidden=false
-  text('#avatar-mode','기본 말티즈 예시')
-  $('#reset-view').hidden=true
-  text('#orbit-label','GLB를 불러와 회전할 수 있어요')
-}
-async function loadViewer(n){
-  closeViewer()
-  const [module,res]=await Promise.all([import('/static/orbit.js'),fetch('/api/avatar/model',{cache:'no-store'})])
-  if(!res.ok)throw Error('모델을 열지 못했어요.')
-  const bytes=await res.arrayBuffer()
-  if(!data||n!==jobVersion)return
-  $('#avatar-canvas').hidden=false
-  const handle=await module.create($('#avatar-canvas'),bytes)
-  if(!data||n!==jobVersion){handle.dispose();return}
-  viewer=handle;$('#model-stage img').hidden=true
-  text('#avatar-mode','내 강아지 · 3D')
-  text('#orbit-label','드래그로 회전 · 두 손가락으로 확대')
-  $('#reset-view').hidden=false
-}
-on('#reset-view','click',()=>viewer?.reset())
 // A native file picker can stay open while a background status check starts.
 let statusRead
 function readModelStatus(){
@@ -429,7 +406,6 @@ async function updateJob(action='',body){
   if(action==='create')label('선택한 사진을 전송하고 있어요…')
   if(action==='import')label('GLB 파일 확인 중…')
   try{
-    const previous=job
     const result=await api('avatar'+(action?'/'+action:''),body)
     if(!data||n!==jobVersion||!result)return
     job=result
@@ -444,10 +420,8 @@ async function updateJob(action='',body){
     else if(job.state==='failed')label('생성 실패 · Meshy에서 작업 상태를 확인하세요.')
     else if(!job.key)label('외부 생성 꺼짐 · Jetson에서 avatar.py key로 키를 저장하세요. GLB는 키 없이 열 수 있어요.')
     else label(job.permitted?'유료 생성 1회 허용됨':'유료 생성 잠김 · Jetson에서 avatar.py allow를 실행하세요.')
-    if(!job.ready)closeViewer()
-    else if(!viewer||action==='import'||previous?.state==='running'&&!pending()){
-      try{await loadViewer(n)}catch{closeViewer();toast('WebGL 2와 모델 형식을 확인하세요. 저장 버튼으로 GLB를 받을 수 있어요.')}
-    }
+    MomoPersonal.sync(job)
+    if(action==='import'||action==='delete'||action==='refresh'&&job.ready)await refresh()
     if(pending()&&!$('#studio').hidden&&!document.hidden)jobTimer=setTimeout(()=>updateJob('refresh',{}),7000)
   }catch(err){
     if(n===jobVersion){
@@ -491,7 +465,7 @@ on('#modal','close',()=>{if(!modal.open)senses()})
 window.addEventListener('momo-logout',()=>{
   senseVersion++;jobVersion++;loading=false;job=null;statusRead=null
   clearTimeout(jobTimer);clearTimeout(sensorTimer)
-  resetChat(false);stopMic(false);closeViewer();clearViews();releasePhotos();endAlbum()
+  resetChat(false);stopMic(false);clearViews();releasePhotos();endAlbum()
   $('#change').reset();text('#reply-text','')
 })
 setInterval(()=>{

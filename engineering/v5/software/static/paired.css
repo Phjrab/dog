@@ -38,3 +38,15 @@ footer{margin-top:12px;padding-top:16px;border-top:1px solid #e0dacf;font-size:1
  #angle{width:100px}
 }
 @media(max-width:385px){header div span{display:none}.transport{flex-wrap:wrap}#stamp{order:2;flex-basis:100%;text-align:center}}
+[hidden]{display:none!important}
+#pick-dog{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+#pick-dog button{font-size:14px;padding:7px 12px}
+#pick-dog #choose-glb{color:var(--teal);background:#e3ece5}
+#dog-hint{color:#6c655c;font-size:13px}
+#local-dog{touch-action:none;cursor:grab}
+#joint-preview .joint-tip{font-size:14px}
+@media(max-width:510px){
+ #pick-dog button{font-size:12px;padding:8px}
+ #pick-dog{gap:5px}
+ #dog-hint{font-size:12px}
+}

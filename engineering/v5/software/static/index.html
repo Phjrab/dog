@@ -21,6 +21,9 @@
 <script src="/static/stage.js" defer></script>
 <script src="/static/sampling.js" defer></script>
 <script src="/static/mirror.js" defer></script>
+<link rel="stylesheet" href="/static/joints.css">
+<script src="/static/joints.js" defer></script>
+<script src="/static/personal.js" defer></script>
 </head>
 <body>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -159,7 +162,19 @@
     <article class="glb-pane">
       <div id="model-stage"><img src="/poster" alt="기본 말티즈 예시"><canvas id="avatar-canvas" hidden aria-label="개인 강아지 3D 모델"></canvas><span class="badge" id="avatar-mode">기본 말티즈 예시</span></div>
       <div class="row"><b id="orbit-label">GLB를 불러와 회전할 수 있어요</b><button class="plain" id="reset-view" hidden>시점 복원</button></div>
-      <p class="hint">보이는 모습만 재현합니다. 출력용 하우징과 연결부는 별도 설계가 필요해요.</p>
+      <div id="rig-tools" hidden>
+        <div id="rig-controls"></div>
+        <div class="rig-rehearsal">
+          <select id="rig-action" aria-label="화면에서만 시험할 동작">
+            <option value="greet">귀가 인사</option><option value="turn">좌우 보기</option>
+            <option value="tilt">갸웃하기</option><option value="nod">끄덕이기</option><option value="wag">꼬리 흔들기</option>
+          </select>
+          <button class="primary" id="rig-play">움직여 보기</button>
+          <button id="rig-pair" class="tint">로봇과 비교</button>
+        </div>
+        <p id="rig-readout" class="hint">이곳에서는 화면 속 강아지만 움직여요.</p>
+      </div>
+      <p class="hint" id="rig-fallback">사진으로 만들거나 불러온 강아지의 목과 꼬리를 찾아요. 서 있는 전신에 꼬리가 잘 보이면 좋아요.</p>
       <div class="actions">
       <label class="tint pick">GLB 불러오기<input id="import-glb" type="file" accept=".glb"></label>
       <a id="download-glb" href="/api/avatar/model" download class="plain" hidden>저장</a><button class="plain" id="remove-glb" hidden>로컬 삭제</button>
@@ -180,7 +195,7 @@
     </div>
   </section>
   <section id="devices" hidden>
-    <div class="heading"><div><div class="date"><span class="pet">솜이</span> · 모모 R6</div><h1>기기 관리</h1></div></div>
+    <div class="heading"><div><div class="date"><span class="pet">솜이</span> · 모모 R7</div><h1>기기 관리</h1></div></div>
     <div class="settings choices">
       <article><h2>추억과 조용한 시간</h2><p id="summary"></p><button class="tint" data-routines>설정 바꾸기</button></article>
       <article><h2 id="at-home">귀가 알림</h2><p id="last-seen"></p><p>대화 상태 · <span id="model-state">로컬 대화</span></p></article>
@@ -197,7 +212,7 @@
       <p id="drive-state" role="status">모터 서비스 연결 상태를 확인하고 있어요.</p>
       <div class="duet">
         <div class="blueprint"><canvas id="physical" role="img" aria-label="R2 로봇 설계 형상"></canvas><span>로봇 설계</span><button id="shell-toggle" aria-pressed="false">내부 보기</button></div>
-        <div class="meadow"><div id="at-bench"></div><span>화면 속 강아지</span></div>
+        <div class="meadow"><div id="at-bench"></div><span id="pair-dog">화면 속 강아지</span></div>
       </div>
       <div class="mirror-foot"><span id="pair-caption">동작 대기</span><a href="/static/paired.html" target="_blank" rel="noopener">천천히 돌려보기 ↗</a></div>
       <div class="drive-actions" aria-label="한 번 실행할 동작">

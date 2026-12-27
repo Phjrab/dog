@@ -35,7 +35,7 @@
 
 [설계 형상](viewer/stage.js)은 CAD와 동일한 피벗에서 목과 구동 기어, 꼬리축과 링크를 움직인다. [화면 속 강아지](viewer/puppy.js)도 같은 끄덕임·기울임·좌우·꼬리 각도를 쓴다. 기본 체형과 목의 정면 방향이 달라 보일 수 있다. 눈 깜빡임, 표정, 몸을 낮추는 자세는 화면 전용이다. 실시간 구동 중에는 네 관절에 별도 표정 동작을 더하지 않는다. 아래 각도와 펄스 계기에는 제어기의 최근 명령을 표시하므로 보간된 화면과 약간의 시간 차이가 있다.
 
-브라우저는 포함된 Three.js 번들을 사용한다. 개발 시 이 폴더에서 `sh viewer/build.sh`로 GLB 뷰어와 동작용 번들을 다시 만들 수 있다. [단일 파일 내보내기](viewer/pack_demo.py)는 `python3 viewer/pack_demo.py Momo-demo.html`로 실행한다. [동작 연습실](static/paired.html)은 독립 실행형이며 시뮬레이션 서버와 USB에는 접속하지 않는다.
+브라우저는 포함된 Three.js 번들을 사용한다. 개발 시 이 폴더에서 `sh viewer/build.sh`로 GLB 뷰어와 동작용 번들을 다시 만들 수 있다. [단일 파일 내보내기](viewer/pack_demo.py)는 `python3 viewer/pack_demo.py Momo-demo.html`로 실행한다. [동작 연습실](static/paired.html)은 파일로 직접 열면 오프라인에서 동작한다. 대시보드의 개인 모델 링크로 열면 로그인한 서버에서 현재 모델과 관절 설정을 읽는다. 어느 경우에도 모터 명령은 보내지 않는다. [개인 모델 관절 설정](RIG.ko.md)
 
 ## 검증
 

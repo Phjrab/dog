@@ -188,6 +188,7 @@ def create_app(home=None, origin=None, output=None):
             current = datetime.now()
             data['routines'] = routines.snapshot(db, current)
             data['place'] = places.state(db)
+            data['avatar'] = avatar.summary(db)
             data['cover'] = dict(covers.scenery(current), revision=covers.revision(db))
             greeting_day = get(db, 'welcome_day')
             data['greeting_motion'] = get(db,'arrival_ns','0') != '0'
@@ -214,6 +215,15 @@ def create_app(home=None, origin=None, output=None):
             return jsonify(drive_call(path, 'simulate', action='greet', ticket=values['ticket'])), 202
         except Refused as error:
             abort(409, str(error))
+
+    @app.get('/api/rehearse/<action>')
+    def rehearse(action):
+        # Previewing a personal GLB never calls the USB or simulation service.
+        from drive import planner
+        if action not in planner.ACTIONS:
+            abort(404)
+        frames=planner.plan(planner.calibration(),action)
+        return jsonify(hz=planner.HZ,poses=[list(f.degrees) for f in frames])
 
     @app.get('/api/motion')
     def motion():

@@ -5,6 +5,7 @@
 <title>모모 · 두 모습을 나란히</title>
 <link rel="stylesheet" href="mirror.css">
 <link rel="stylesheet" href="paired.css">
+<link rel="stylesheet" href="joints.css">
 <main>
   <header>
     <div><img src="icon.svg" alt=""> 모모 <span>동작 연습실</span></div>
@@ -12,10 +13,17 @@
   </header>
   <h1>두 모습을 나란히</h1>
   <p>한 동작의 네 관절 각도를 로봇과 화면 속 강아지에 함께 적용해요.</p>
+  <div id="pick-dog">
+    <button id="choose-glb">내 GLB 열기</button><input type="file" accept=".glb" id="dog-file" hidden>
+    <button id="sample-dog" hidden>삼색 강아지 예시</button>
+    <button id="plain-dog">기본 강아지</button>
+    <span role="status" id="dog-hint">이 화면에서 연 파일은 기기에 저장하거나 전송하지 않아요.</span>
+  </div>
   <div class="duet">
     <div class="blueprint"><canvas id="physical" role="img" aria-label="로봇 설계 형상"></canvas><span>로봇 설계</span><button id="shell-toggle" aria-pressed="false">내부 보기</button></div>
-    <div class="meadow"><canvas id="companion" role="img" aria-label="화면 속 강아지"></canvas><span>화면 속 강아지</span></div>
+    <div class="meadow"><canvas id="companion" role="img" aria-label="화면 속 강아지"></canvas><canvas id="local-dog" role="img" aria-label="관절을 적용한 모델" hidden></canvas><span id="name-dog">화면 속 강아지</span></div>
   </div>
+  <div id="joint-preview" hidden></div>
   <p id="failure" hidden>3D를 표시하려면 WebGL 2를 지원하는 브라우저와 하드웨어 가속이 필요해요.</p>
   <div id="moves" aria-label="동작 선택">
     <button data-action="greet">귀가 인사</button>
@@ -42,5 +50,7 @@
 </main>
 <script src="r2-model.js"></script>
 <script src="stage.js"></script>
+<script src="orbit.js"></script>
+<script src="joints.js"></script>
 <script src="paired.js"></script>
 </html>

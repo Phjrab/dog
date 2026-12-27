@@ -57,26 +57,35 @@
     const note=snap?.phase==='fault'?'제어 오류':stale?'동기화 지연':pose?action:
       moving?(snap.phase==='stopping'?'정지 중':'동작 준비'):snap?.result==='stopped'?'정지됨':'대기'
     const show=bench||((scene.preview||!prefs.still)&&(!!pose||(!moving&&animate)))
-    if(show&&!dog&&!badDog){
+    const personal=window.MomoPersonal?.current()
+    const fitted=personal&&(bench||!!pose)
+    if(show&&!fitted&&!dog&&!badDog){
       try{dog=MomoStage.dog(can);setCoat()}catch{badDog=true}
     }
     if(bench)ensureRobot()
     const redraw=!!pose||lastPose!==neutral
     if(bench&&robot&&redraw)robot.paint(pose||neutral)
     if(bench&&robot)lastPose=pose||neutral
-    const visible=dog&&show&&!can.hidden&&(!bench||can.parentNode===$('#at-bench'))
+    const visible=!!(show&&(fitted||dog))
+    can.hidden=!!fitted
+    if(personal)personal.canvas.hidden=!(fitted&&visible)
+    if(bench){
+      const title=personal?'내 강아지 3D'+(personal.handle.stats.tail?'':' · 목만'):'화면 속 강아지'
+      if($('#pair-dog').textContent!==title)text('#pair-dog',title)
+    }
     lawn.classList.toggle('with-puppy',!!visible&&!bench)
     if(bench||moving||!animate)caption(source+(moving||stale||snap?.phase==='fault'?' · '+note:''))
     else caption((scene.preview?'미리보기 · ':'')+scene.label)
-    const label=badDog||badRobot?'3D 표시 불가 · WebGL 2를 확인하세요.':note+(pose?' · 전송 각도 연결됨':'')
+    const label=(!fitted&&badDog)||badRobot?'3D 표시 불가 · WebGL 2를 확인하세요.':note+(pose?' · 전송 각도 연결됨':'')
     if(bench&&$('#pair-caption').textContent!==label)text('#pair-caption',label)
     if(visible&&(!bench||redraw||!robot)){
       const expression=pose&&prefs.emotions&&!data.routines.quiet
       const mood=bench||moving?(expression&&snap.action==='pet'?'love':expression&&snap.action==='greet'?'happy':'idle'):scene.key
       // Hardware and the simulator always take precedence over an expressive pose.
-      dog.paint(pose||(bench||moving?neutral:null),mood,(t-scene.since)/1000,reduced.matches)
+      if(fitted)personal.handle.paint(pose||neutral)
+      else dog.paint(pose||(bench||moving?neutral:null),mood,(t-scene.since)/1000,reduced.matches)
     }
-    if(!bench&&badDog&&show)caption('3D 표시 불가 · 그림으로 보기')
+    if(!bench&&!fitted&&badDog&&show)caption('3D 표시 불가 · 그림으로 보기')
     if(!care.hidden)for(const b of $$('#expressions button')){
       const selected=String(scene.preview&&b.dataset.life===scene.key)
       if(b.getAttribute('aria-pressed')!==selected)b.setAttribute('aria-pressed',selected)
@@ -217,6 +226,7 @@
       MomoLife.preview(null);paint()
     }
   }
+  window.addEventListener('momo-fitted',()=>{lastPose=null;paint()})
   window.addEventListener('momo-life',paint)
   window.addEventListener('momo-page',changePage)
   document.addEventListener('visibilitychange',changePage)

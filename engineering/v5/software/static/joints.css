@@ -1,0 +1,33 @@
+#rig-tools,#joint-preview{margin-top:12px}
+.joint-status,.joint-top,.joint-buttons,.rig-rehearsal{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.joint-status,.joint-top{justify-content:space-between}
+.joint-status strong{color:var(--teal);font-size:15px;display:inline;font-weight:650}
+.joint-status button,.joint-top button,.joint-buttons button,.rig-rehearsal button,.rig-rehearsal select{font-size:14px;padding:9px 12px;min-height:38px;height:auto;border-radius:9px}
+.joint-status button,.joint-top button,.joint-buttons button{color:var(--teal);background:#edf2ec}
+.joint-tip,.joint-panel p,#rig-readout,#rig-fallback,.joint-panel{font-size:13px;color:#71695f;line-height:1.65}
+.joint-panel{padding:12px 0;border-block:1px solid #e6dfd4;margin-top:12px}
+.landmarks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.landmarks fieldset{min-width:0;margin:0;padding:8px 0 0;border:0}
+.landmarks fieldset:first-child{padding-top:34px}
+.landmarks legend{font-weight:700;font-size:15px;color:#403a34}
+.landmarks legend:before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#ff8055;margin-right:6px}
+.landmarks [data-part=tail] legend:before{background:#179e97}
+.landmarks label{display:flex;gap:5px;align-items:center;min-height:26px;font-size:12px;white-space:nowrap}
+.landmarks input{padding:0;margin:0;accent-color:var(--teal);height:18px}
+.landmarks input[type=checkbox]{width:15px}
+.landmarks input[type=range]{min-width:28px;flex:1;width:auto}
+.landmarks output{text-align:right;width:36px;font-variant-numeric:tabular-nums}
+.joint-buttons{justify-content:flex-end;margin-top:12px}
+.joint-buttons .commit{background:var(--teal);color:white}
+.rig-rehearsal{margin:13px 0 5px}
+.rig-rehearsal select{flex:1;min-width:100px;width:auto;margin:0}
+#at-bench #avatar-canvas,#on-grass #avatar-canvas{pointer-events:none;touch-action:auto;cursor:auto}
+#on-grass #avatar-canvas{object-fit:contain}
+#model-stage .badge{pointer-events:none}
+@media(max-width:510px){
+ .landmarks{gap:8px}
+ .landmarks label:not(.include){display:grid;grid-template-columns:1fr auto;gap:1px;margin-bottom:8px}
+ .landmarks input[type=range]{width:100%;grid-row:2;grid-column:1/-1}
+ .joint-top,.rig-rehearsal{gap:5px}
+ .rig-rehearsal button,.rig-rehearsal select,.joint-top button{padding:9px 7px;font-size:13px}
+}
