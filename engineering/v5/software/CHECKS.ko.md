@@ -1,4 +1,21 @@
-# R5 검증 기록
+# R6 검증 기록
+
+- 개발용 Mac에서 Python 자동 시험 142건을 통과했다. [동기화](test_motion_sync.py)와 [장소 배경](test_places.py) 시험을 추가했다. 가상 직렬 포트에 C++ 제어기를 연결하는 `bench_test.py`로 인사 553프레임을 확인했다. [측정 범위와 표시 지연](SYNC.ko.md)
+- [설계와 자세 비교](test_stage.cjs)는 제어기에서 생성한 1,141프레임의 9개 부품 그룹에 대해 브라우저의 변환 행렬과 기존 R2 기준 행렬을 대조한다. 모든 행렬 성분의 절대 오차는 0.00001 미만이었다. [표정 시험](test_life.cjs)은 규칙, 시각, 조용한 시간과 개인 설정을 확인한다.
+- Chrome에서 [기존 앨범과 대화](test_dashboard.cjs), [실시간 동작과 장소 등록](test_mirror.cjs)을 확인했다. 실제 가상 제어기를 켜고 귀가 인사 도중 두 WebGL 모델의 입력 각도를 비교했다. 정지 및 모터 서비스 종료 후 중립으로 되돌아갔다. 두 창에서 장소 저장 충돌, 앨범 선택, 16가지 계절·시간 색감과 로그아웃도 확인했다.
+- 오프라인 비교의 여섯 동작, 프레임 이동, 내부 보기, 재생 속도를 검사했다. [영상](greeting-r6.mp4)은 브라우저에서 저장된 50Hz 동작의 두 프레임마다 한 장씩 추출한 25fps 무음 영상이다.
+- 이 폴더의 가상환경에 의존성을 설치한 후 아래에서 재실행한다. 브라우저 시험에는 별도로 Node.js, playwright-core, WebGL 2 및 Chromium 계열 브라우저가 필요하다. Jetson 실기와 휴대폰 실기, 실물 모터, 카메라 및 센서의 지연과 정확성은 미검증이다.
+
+```sh
+.venv/bin/python -B -m unittest discover -v
+.venv/bin/python -B bench_test.py
+node test_stage.cjs
+node test_life.cjs
+MOMO_CHROME=/path/to/chromium node test_dashboard.cjs
+MOMO_CHROME=/path/to/chromium node test_mirror.cjs
+```
+
+## R5 검증 기록
 
 - macOS의 Python 3.13.2와 OpenCV 4.14에서 `.venv/bin/python -B -m unittest discover -v`로 128건을 통과했다. [시각 경계와 저장 충돌](test_covers.py), [배경 분리](test_cutout.py), [색과 자세](test_paint.py), [외부 생성 동의와 응답 처리](test_portrait_api.py)를 포함한다. 가상 직렬 포트를 쓰는 `bench_test.py`도 인사 한 번, 553프레임을 확인했다.
 - [Chrome 시험](test_dashboard.cjs)과 별도 예시 사진 두 장으로 16가지 풍경, 기준 사진 변경, 저장과 새로고침, 기본 그림 복원 후 앨범 유지를 확인했다. 오늘 화면은 320~1360px 범위에서 확인했다. [오프라인 예제](examples/season.html)는 두 자세와 16가지 풍경을 조합하고 기기 시각에 따른 선택을 확인했다.

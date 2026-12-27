@@ -42,6 +42,7 @@ on('#ask','submit',async()=>{
   const q=$('#ask input').value.trim()
   if(!q)return
   if(!chat){await recall({query:q});$('#ask').reset();return}
+  MomoLife.message(q)
   const version=++chatVersion
   $('#last-question').hidden=false
   text('#last-question',q)
@@ -315,6 +316,10 @@ async function senses(action='senses',params){
     const r=await api(action,params)
     if(r&&version===senseVersion&&data){
       showSenses(r)
+      if(params){
+        if(r.outcome!=='blocked')MomoLife.activity(action)
+        MomoMirror.poll()
+      }
       if(action==='touch'&&!$('#today').hidden)touchResponse(r)
     }
   }catch(err){if(params)toast(err.message)}

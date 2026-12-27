@@ -15,6 +15,7 @@ import archive
 import local_ai
 import avatar
 import covers
+import places
 import keepsakes
 import routines
 from werkzeug.exceptions import HTTPException
@@ -77,6 +78,8 @@ def create_app(home=None, origin=None, output=None):
     def authenticate():
         if request.endpoint=='add':
             request.max_content_length=archive.VIDEO_LIMIT+archive.MIB
+        elif request.endpoint in ('place_render','place_save'):
+            request.max_content_length=9*archive.MIB
         elif request.endpoint=='cover_render':
             request.max_content_length=covers.MAX_BYTES
             request.max_form_parts=covers.MAX_PHOTOS+3
@@ -184,6 +187,7 @@ def create_app(home=None, origin=None, output=None):
                         tls=secure, movie_upload=bool(archive.ffmpeg()), memories=cards(db))
             current = datetime.now()
             data['routines'] = routines.snapshot(db, current)
+            data['place'] = places.state(db)
             data['cover'] = dict(covers.scenery(current), revision=covers.revision(db))
             greeting_day = get(db, 'welcome_day')
             data['greeting_motion'] = get(db,'arrival_ns','0') != '0'
@@ -200,6 +204,20 @@ def create_app(home=None, origin=None, output=None):
         with connect(path, True) as db:
             routines.save(db, changes)
             return jsonify(routines.snapshot(db, datetime.now()))
+
+    @app.post('/api/simulate')
+    def simulate_greeting():
+        values = payload()
+        if set(values) != {'ticket'} or type(values['ticket']) is not str or len(values['ticket']) != 24:
+            abort(400, '시뮬레이션 상태를 다시 확인해 주세요.')
+        try:
+            return jsonify(drive_call(path, 'simulate', action='greet', ticket=values['ticket'])), 202
+        except Refused as error:
+            abort(409, str(error))
+
+    @app.get('/api/motion')
+    def motion():
+        return jsonify(drive_call(path,'motion'))
 
     @app.get('/api/drive')
     def drive_state():
@@ -332,6 +350,7 @@ def create_app(home=None, origin=None, output=None):
     archive.attach(app,path)
     avatar.attach(app,path)
     covers.attach(app,path)
+    places.attach(app,path)
     return app
 
 

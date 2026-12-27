@@ -7,6 +7,9 @@ import time
 from .link import LinkFault
 from .planner import HZ
 
+POSE_HISTORY = 12
+POSE_MAX_AGE = .150
+
 
 class Refused(ValueError):
     pass
@@ -36,6 +39,30 @@ class Controller:
             raise
         self.phase = 'idle'
         self._reset_permit()
+        self._run = ''
+        self._publish_motion()
+
+    def _publish_motion(self, delivered=None):
+        """Replace an immutable snapshot under the existing writer lock. No I/O or listeners."""
+        if self.phase == 'playing' and delivered is not None:
+            stamp = delivered[0]
+            self._poses = (self._poses + (delivered,))[-POSE_HISTORY:]
+        else:
+            stamp = self.clock()
+            self._poses = ()
+        self._motion = (self.phase, self.result, self.action, self._run, self.done,
+                        self.total, stamp, self._poses)
+
+    def motion(self):
+        """A reader never takes the control lock, resets permissions or touches serial."""
+        phase, result, action, run, done, frames, stamp, poses = self._motion
+        now = self.clock()
+        stale = phase == 'fault' or (phase != 'idle' and not 0 <= now-stamp <= POSE_MAX_AGE)
+        samples = [] if stale else [[round(t*1000, 3), *(round(a, 4) for a in angles)]
+                                    for t, angles in poses]
+        return dict(mode='usb' if self.link.hardware else 'simulation', phase=phase,
+                    result=result, action=action, run=run, done=done, frames=frames,
+                    now_ms=round(now*1000, 3), stale=stale, samples=samples)
 
     def _reset_permit(self):
         self.permit = '' if self.link.hardware else 'simulation'
@@ -89,6 +116,7 @@ class Controller:
             self.expires = self.clock() + seconds
             self.issued_wall = time.time()
             self.result = ''
+            self._publish_motion()
             return self.status()
 
     def start(self, action, ticket=None, arrival_at=None):
@@ -118,6 +146,8 @@ class Controller:
             self.expires = 0.
             self.action, self.result, self.phase = action, '', 'starting'
             self.done, self.total, self.last = 0, len(frames), None
+            self._run = secrets.token_hex(8)  # Correlates polls, independent of the one-use ticket.
+            self._publish_motion()
             self.cancel.clear()
             self.worker = threading.Thread(target=self._play, args=(frames, guard),
                                            name='e1-writer', daemon=False)
@@ -139,6 +169,7 @@ class Controller:
             with self.lock:
                 if not self.cancel.is_set():
                     self.phase = 'playing'
+                    self._publish_motion()
             period = 1./HZ
             next_tick = self.clock() + period
             for f in frames:
@@ -150,9 +181,11 @@ class Controller:
                 if interrupted():
                     break
                 self.link.send('P', f.pulses)
+                delivered = (self.clock(), f.degrees)  # Timestamp successful P, before lock contention.
                 with self.lock:
                     self.last = f
                     self.done += 1
+                    self._publish_motion(delivered)
                 # Skip no waypoints and never burst to catch up after a scheduling delay.
                 next_tick = max(next_tick + period, now + period*.95)
         except LinkFault as exc:
@@ -162,6 +195,7 @@ class Controller:
         finally:
             with self.lock:
                 self.phase = 'stopping'
+                self._publish_motion()
             try:
                 self.link.send('D')
             except Exception:
@@ -172,6 +206,7 @@ class Controller:
                 self.phase = 'fault' if problem else 'idle'
                 self.until = self.clock() + (10 if self.link.hardware else .5)
                 self._reset_permit()
+                self._publish_motion()
 
     def stop(self):
         with self.lock:
@@ -181,6 +216,7 @@ class Controller:
                 self.phase = 'stopping'
             elif self.phase == 'idle':
                 self.result = 'stopped'
+            self._publish_motion()
             return self.status()
 
     def close(self):

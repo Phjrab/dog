@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모모 · 두 모습을 나란히</title>
+<link rel="stylesheet" href="mirror.css">
+<link rel="stylesheet" href="paired.css">
+<main>
+  <header>
+    <div><img src="icon.svg" alt=""> 모모 <span>동작 연습실</span></div>
+    <span>오프라인 시뮬레이션</span>
+  </header>
+  <h1>두 모습을 나란히</h1>
+  <p>한 동작의 네 관절 각도를 로봇과 화면 속 강아지에 함께 적용해요.</p>
+  <div class="duet">
+    <div class="blueprint"><canvas id="physical" role="img" aria-label="로봇 설계 형상"></canvas><span>로봇 설계</span><button id="shell-toggle" aria-pressed="false">내부 보기</button></div>
+    <div class="meadow"><canvas id="companion" role="img" aria-label="화면 속 강아지"></canvas><span>화면 속 강아지</span></div>
+  </div>
+  <p id="failure" hidden>3D를 표시하려면 WebGL 2를 지원하는 브라우저와 하드웨어 가속이 필요해요.</p>
+  <div id="moves" aria-label="동작 선택">
+    <button data-action="greet">귀가 인사</button>
+    <button data-action="nod">끄덕이기</button>
+    <button data-action="tilt">갸웃하기</button>
+    <button data-action="turn">좌우 보기</button>
+    <button data-action="wag">꼬리 흔들기</button>
+    <button data-action="center">중립 맞춤</button>
+  </div>
+  <div class="transport">
+    <button id="play">재생</button>
+    <input type="range" min="0" value="0" aria-label="프레임">
+    <output id="stamp"></output>
+    <select aria-label="재생 속도"><option value="1">1배속</option><option value=".5">0.5배속</option><option value=".25">0.25배속</option></select>
+  </div>
+  <div class="gauges">
+    <div>끄덕임<strong></strong><meter min="-4" max="4"></meter></div>
+    <div>기울임<strong></strong><meter min="-4" max="4"></meter></div>
+    <div>좌우<strong></strong><meter min="-7" max="7"></meter></div>
+    <div>꼬리<strong></strong><meter min="-6" max="6"></meter></div>
+  </div>
+  <div class="aside"><label>로봇을 돌려 보기 <input id="angle" type="range" min="-180" max="180" value="0"></label><button id="front">처음 각도</button></div>
+  <footer>기기에 연결하지 않고 저장된 동작을 초당 50프레임 기준으로 재생해요. 실시간 비교는 모모 대시보드의 ‘오늘 → 동작 비교’에서 확인하세요.</footer>
+</main>
+<script src="r2-model.js"></script>
+<script src="stage.js"></script>
+<script src="paired.js"></script>
+</html>

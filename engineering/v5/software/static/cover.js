@@ -10,14 +10,17 @@ function paintScene(selector,month,period,dog){
   const layer=$(selector)
   layer.dataset.period=period
   const background=layer.querySelector('.panorama'), subject=layer.querySelector('.painted-dog')
-  const view='/static/scenes/'+month+'-'+period+'.webp'
+  const custom=placeEditor.background(selector==='.proof')
+  layer.classList.toggle('custom-place',!!custom)
+  layer.dataset.season=month
+  const view=custom||'/static/scenes/'+month+'-'+period+'.webp'
   if(background.getAttribute('src')!==view)background.src=view
   if(subject.getAttribute('src')!==dog)subject.src=dog
   layer.classList.toggle('stock',dog===stockDog)
 }
 function updateCover(prev){
   const c=data.cover
-  if(!prev||c.revision!==prev.cover.revision||c.period!==prev.cover.period||c.season!==prev.cover.season){
+  if(!prev||data.place.revision!==prev.place.revision||c.revision!==prev.cover.revision||c.period!==prev.cover.period||c.season!==prev.cover.season){
     paintScene('.landscape',c.season,c.period,portraitURL(c.revision))
     if(!prev||c.revision!==prev.cover.revision){
       const avatar=$('.reply img')
@@ -29,9 +32,9 @@ function updateCover(prev){
 }
 function previewCover(){
   const now=season.value===data.cover.season&&light.value===data.cover.period
-  text('#scene-hint',now?'기기 시각에 맞춰 자동으로 바뀌어요.':'미리보기예요. 적용하면 지금 풍경으로 돌아가요.')
+  text('#scene-hint',now?'기기 시각에 맞춰 자동으로 바뀌어요.':'미리보기예요. 적용하면 기기 시각에 맞춰 보여요.')
   $('#back-now').disabled=now
-  paintScene('.proof',season.value,light.value,draft?.url||portraitURL(baseCover))
+  paintScene('.proof',season.value,light.value,draft?.url||portraitURL(data.cover.revision))
 }
 function currentView(){
   season.value=data.cover.season
@@ -60,6 +63,8 @@ function releaseArt(){
   chosen=null
   $('#references').replaceChildren()
   $('#cover-grid').replaceChildren()
+  placeEditor.release()
+  $('.proof .panorama').removeAttribute('src')
   $('.proof .painted-dog').removeAttribute('src')
   $('#cover-files').value=''
   $('#cover-library').hidden=true
@@ -68,7 +73,8 @@ function releaseArt(){
   authorization=null
 }
 window.addEventListener('momo-logout',()=>{
-  if(!painter.hidden)releaseArt()
+  releaseArt()
+  $('.landscape .panorama').removeAttribute('src')
   $('.landscape .painted-dog').removeAttribute('src')
   $('.reply img').src='/static/icon.svg'
 })
@@ -93,6 +99,7 @@ function syncActions(){
   $('#from-album').disabled=drawing
   $('#apply-art').disabled=$('#default-art').disabled=drawing
   $$('#references button,#cover-grid button').forEach(b=>b.disabled=drawing)
+  placeEditor.sync()
   $('#art-extra').hidden=!!draft
   $('#art-extra summary').textContent=paid?'OpenAI로 그리기 · 유료':'다른 방법으로 그리기'
 }
@@ -163,6 +170,7 @@ on('#cover-files','change',e=>{
   const files=Array.from(e.target.files)
   e.target.value=''
   if(!files.length||drawing)return
+  if(placeEditor.active)return placeEditor.render(files[0])
   const warnings=new Set()
   const count=references.length
   for(const f of files){
@@ -173,22 +181,22 @@ on('#cover-files','change',e=>{
   if(warnings.size)toast([...warnings].join(' '))
 })
 on('#from-album','click',()=>{
-  const pane=$('#cover-library'), list=$('#cover-grid')
+  const pane=$('#cover-library'), list=$('#cover-grid'),place=placeEditor.active
   pane.hidden=!pane.hidden
   if(pane.hidden)return
   list.replaceChildren()
   for(const item of data.memories.filter(m=>m.photo&&!m.duration)){
     const button=node('button',''),img=node('img','')
     button.dataset.id=item.id
-    button.setAttribute('aria-pressed',references.some(r=>r.id===item.id))
+    if(!place)button.setAttribute('aria-pressed',references.some(r=>r.id===item.id))
     img.src='/api/memories/'+item.id+'/photo?size=small'
     img.alt=item.title
     img.loading='lazy'
     button.append(img,icon('plus'))
     button.onclick=async()=>{
-      const pos=references.findIndex(r=>r.id===item.id)
+      const pos=place?-1:references.findIndex(r=>r.id===item.id)
       if(pos!==-1){$('#references').children[pos].lastChild.click();return}
-      if(references.length>=6)return toast('최대 여섯 장까지 담을 수 있어요.')
+      if(!place&&references.length>=6)return toast('최대 여섯 장까지 담을 수 있어요.')
       const gen=artGeneration
       button.disabled=true
       try{
@@ -196,7 +204,8 @@ on('#from-album','click',()=>{
         if(res.status===401){clearSession();return}
         if(!res.ok)throw Error()
         const photo=await res.blob()
-        if(gen!==artGeneration||drawing)return
+        if(gen!==artGeneration||drawing||!button.isConnected||placeEditor.active!==place||(place&&pane.hidden))return
+        if(place)return await placeEditor.render(photo)
         const error=addReference(photo,item.id)
         if(error)toast(error);else renderStrip()
       }catch{if(gen===artGeneration)toast('사진을 불러오지 못했어요.')}
@@ -210,7 +219,10 @@ on('#end-library','click',()=>$('#cover-library').hidden=true)
 
 $$('[data-cover]').forEach(b=>b.onclick=()=>{
   closePreview()
+  // A native dialog close event can still be queued if the editor reopens immediately.
+  if(!painter.hidden)releaseArt()
   baseCover=data.cover.revision
+  placeEditor.start()
   dialog('painting','첫 화면 꾸미기')
   currentView()
   renderStrip()
@@ -271,6 +283,7 @@ async function saveCover(clear){
   try{
     const result=clear?await api('cover',{revision:baseCover},'DELETE'):await api('cover',form)
     if(!result||gen!==artGeneration)return
+    releaseArt()
     modal.close()
     await refresh()
     if(!data)return

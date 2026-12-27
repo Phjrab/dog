@@ -1,0 +1,17 @@
+/* Grade the local painting in the browser, keeping the portrait and controls separate. */
+.art-scene.custom-place .panorama{filter:var(--place-season) var(--place-time)}
+.custom-place[data-season=spring]{--place-season:brightness(1.06) saturate(.98)}
+.custom-place[data-season=summer]{--place-season:saturate(1.16) contrast(1.03)}
+.custom-place[data-season=autumn]{--place-season:sepia(.24) saturate(1.22)}
+.custom-place[data-season=winter]{--place-season:grayscale(.3) brightness(1.08)}
+.custom-place[data-period=morning]{--place-time:sepia(.17) brightness(1.05)}
+.custom-place[data-period=day]{--place-time:brightness(1)}
+.custom-place[data-period=dusk]{--place-time:sepia(.56) saturate(1.76) hue-rotate(-23deg) brightness(.84)}
+.custom-place[data-period=night]{--place-time:grayscale(.83) sepia(.95) hue-rotate(172deg) saturate(2.16) brightness(.53)}
+.cover-modes{display:flex;border-bottom:1px solid var(--line);gap:22px}
+.cover-modes button{line-height:40px;color:var(--muted);font-size:15px;border-bottom:3px solid transparent}
+.cover-modes [aria-pressed=true]{color:var(--teal);border-color:var(--teal)}
+.cover-modes+.photo-source{padding-top:0;border:0}
+.dog-panel,.place-panel{display:contents}
+#default-place,#cancel-place{margin-right:auto;color:var(--teal);font-size:14px;min-height:40px}
+#place-status{color:var(--teal)}

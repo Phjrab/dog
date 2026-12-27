@@ -13,6 +13,14 @@
 <script src="/static/diary.js" defer></script>
 <script src="/static/cover.js" defer></script>
 <link rel="stylesheet" href="/static/cover.css">
+<link rel="stylesheet" href="/static/places.css">
+<link rel="stylesheet" href="/static/life.css">
+<link rel="stylesheet" href="/static/mirror.css">
+<script src="/static/places.js" defer></script>
+<script src="/static/life.js" defer></script>
+<script src="/static/stage.js" defer></script>
+<script src="/static/sampling.js" defer></script>
+<script src="/static/mirror.js" defer></script>
 </head>
 <body>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -70,12 +78,14 @@
     <div class="landscape art-scene">
       <img class="panorama" alt="">
       <img class="painted-dog" alt="반려견 그림">
+      <div id="on-grass"><canvas id="companion" role="img" aria-label="표정과 머리, 꼬리가 움직이는 강아지"></canvas></div>
       <button id="customize" data-cover><svg><use href="#pencil"/></svg>그림 바꾸기</button>
       <div class="hello">
         <div class="date" id="date"></div>
         <h1><span class="pet">솜이</span>의 하루<svg class="doodle" viewBox="0 0 40 40" aria-hidden="true"><path d="M17 35C2 13 3 4 10 4q6 0 10 14C31-1 51 8 18 34Z"/></svg></h1>
         <div class="greetings">
           <button id="arrive" class="primary"></button>
+          <button id="try-greet" hidden><svg><use href="#play"/></svg><span>인사 연습</span></button>
           <button id="play-btn" disabled><svg><use href="#play"/></svg><span>인사 동작 보기</span></button>
         </div>
       </div>
@@ -86,6 +96,21 @@
         <small id="motion-kind">머리 · 꼬리</small>
       </div>
       <div id="feedback" role="status" hidden></div>
+    </div>
+    <div class="mirror-bar">
+      <div><span id="mirror-caption">그림</span><button id="open-pair">동작 비교 <span aria-hidden="true">↗</span></button></div>
+      <button id="open-life" aria-expanded="false" aria-controls="life-sheet">표정과 생활 <span aria-hidden="true">⌄</span></button>
+    </div>
+    <div id="life-sheet" hidden>
+      <div class="row"><strong>오늘의 모습 미리보기</strong><button class="link" id="end-life">닫기</button></div>
+      <p>이 화면에서만 8초간 보여요. 실물과 시뮬레이션 동작이 우선해요.</p>
+      <div id="expressions"></div>
+      <div id="life-prefs">
+        <label><input type="checkbox" name="emotions" checked>대화에 반응</label>
+        <label><input type="checkbox" name="rhythm" checked>생활 리듬</label>
+        <label><input type="checkbox" name="anniversary" checked>기념일 꾸미기</label>
+        <label><input type="checkbox" name="still">첫 화면 그림 고정</label>
+      </div>
     </div>
     <div class="journal">
       <section class="talk" aria-label="이야기">
@@ -155,7 +180,7 @@
     </div>
   </section>
   <section id="devices" hidden>
-    <div class="heading"><div><div class="date"><span class="pet">솜이</span> · 모모 R5</div><h1>기기 관리</h1></div></div>
+    <div class="heading"><div><div class="date"><span class="pet">솜이</span> · 모모 R6</div><h1>기기 관리</h1></div></div>
     <div class="settings choices">
       <article><h2>추억과 조용한 시간</h2><p id="summary"></p><button class="tint" data-routines>설정 바꾸기</button></article>
       <article><h2 id="at-home">귀가 알림</h2><p id="last-seen"></p><p>대화 상태 · <span id="model-state">로컬 대화</span></p></article>
@@ -166,10 +191,15 @@
     </article>
     <article class="drive" aria-labelledby="drive-title">
       <div class="row drive-title">
-        <h2 id="drive-title">머리와 꼬리 <span id="drive-mode">확인 중</span></h2>
+        <h2 id="drive-title" tabindex="-1">머리와 꼬리 <span id="drive-mode">확인 중</span></h2>
         <button id="drive-stop" type="button" disabled>동작 정지</button>
       </div>
       <p id="drive-state" role="status">모터 서비스 연결 상태를 확인하고 있어요.</p>
+      <div class="duet">
+        <div class="blueprint"><canvas id="physical" role="img" aria-label="R2 로봇 설계 형상"></canvas><span>로봇 설계</span><button id="shell-toggle" aria-pressed="false">내부 보기</button></div>
+        <div class="meadow"><div id="at-bench"></div><span>화면 속 강아지</span></div>
+      </div>
+      <div class="mirror-foot"><span id="pair-caption">동작 대기</span><a href="/static/paired.html" target="_blank" rel="noopener">천천히 돌려보기 ↗</a></div>
       <div class="drive-actions" aria-label="한 번 실행할 동작">
         <button data-motion="nod" disabled>끄덕이기</button>
         <button data-motion="tilt" disabled>갸웃하기</button>
@@ -186,11 +216,11 @@
         <div>좌우 <strong>—</strong><small>PWM 2</small></div>
         <div>꼬리 <strong>—</strong><small>PWM 3</small></div>
       </div>
-      <p class="drive-help"><a href="/static/r2.html" target="_blank" rel="noopener">3D로 여섯 동작 미리보기 ↗</a></p>
+      <p class="drive-help"><a href="/static/r2.html" target="_blank" rel="noopener">부품별 3D 보기 ↗</a> <a id="film-link" hidden href="/api/video" target="_blank" rel="noopener">인사 영상 보기 ↗</a></p>
       <p class="drive-help">표시값은 마지막 명령입니다. 실제 각도와 전류는 센서 연결 전입니다. 실물의 긴급 정지에는 물리 차단기를 사용하세요.</p>
     </article>
     <div class="settings">
-      <article><h2>반려견 이름과 그림</h2><form id="rename"><input aria-label="반려견 이름" maxlength="12" required><button class="primary">저장</button></form><button class="tint" data-cover>첫 화면 그림 바꾸기</button><p>배경은 기기의 계절과 시간에 맞춰 바뀌어요. 인사 영상과 실물 동작은 별개예요.</p></article>
+      <article><h2>반려견 이름과 그림</h2><form id="rename"><input aria-label="반려견 이름" maxlength="12" required><button class="primary">저장</button></form><button class="tint" data-cover>첫 화면 그림 바꾸기</button><p>사진으로 반려견 그림과 추억 속 장소를 꾸밀 수 있어요.</p></article>
       <article><h2>내 기기 <span id="devices-count"></span></h2><p id="session-status"></p><div class="actions"><button class="tint" id="new-code">연결 번호 발급</button><button class="plain" id="logout">이 기기 연결 해제</button></div></article>
       <article><h2>귀가 감지</h2><p id="ble-line"></p><p id="phone-line"></p><div class="actions"><button class="tint" id="new-token">휴대폰 자동화 연결</button><button class="plain" id="revoke" hidden>키 폐기</button></div></article>
       <article><h2>서버 상태</h2><p id="metrics"></p><p>로봇 전원과 관련된 수치는 전원 관리 보드 연결 후 확인할 수 있어요.</p></article>

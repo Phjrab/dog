@@ -1,0 +1,40 @@
+*{box-sizing:border-box}
+:root{--teal:#315949;background:#fcfaf5;color:#383329;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",system-ui,sans-serif}
+body{margin:0;word-break:keep-all;line-height:1.5;letter-spacing:-.02em}
+main{width:min(1040px,100% - 40px);margin:22px auto 30px}
+button,select,input{font:inherit;letter-spacing:inherit;color:inherit;accent-color:var(--teal);cursor:pointer}
+button,select{padding:9px 14px;border:0;border-radius:10px;background:#edeae1;font-weight:620}
+button[aria-pressed=true],#play{background:var(--teal);color:white}
+button:hover{filter:brightness(.93)}
+header,header div,.transport,.aside,label{display:flex;align-items:center;gap:12px}
+header{justify-content:space-between;border-bottom:1px solid #ded9cf;padding-bottom:14px}
+header div{font-size:22px;font-weight:800;gap:9px}
+header img{width:38px}header span{font-size:14px;color:#776e5d;font-weight:500}
+h1{font-size:clamp(22px,3.3vw,32px);letter-spacing:-.045em;margin:22px 0 3px}
+p,footer,.aside{margin:0;font-size:15px;color:#685f53}
+#moves,.gauges{display:grid;gap:10px;margin:16px 0;grid-template-columns:repeat(6,minmax(0,1fr))}
+.gauges{grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.gauges div{font-size:14px;padding:2px 10%;color:#736957;border-left:1px solid #e0dacf}
+.gauges div:first-child{border:none}
+strong{display:block;font-size:23px;color:#344339;letter-spacing:-.04em}
+meter{width:100%;height:9px;display:block;accent-color:var(--teal)}
+meter::-webkit-meter-optimum-value{background:#779887}
+#stamp,strong{font-variant-numeric:tabular-nums}
+#stamp{white-space:nowrap;font-size:14px}
+#play{min-width:100px}
+.transport input{min-width:55px;width:100%;flex:1}
+.aside{padding:12px 0 0;font-size:14px}
+.aside button{font-size:13px;background:none;text-decoration:underline;text-underline-offset:4px}
+footer{margin-top:12px;padding-top:16px;border-top:1px solid #e0dacf;font-size:14px}
+@media(max-width:770px){
+ main{width:calc(100% - 28px);margin-top:14px}
+ #moves{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .transport,.aside,label{gap:6px}
+ p,footer,button,select,#stamp,.aside,header span{font-size:13px}
+ button,select{padding:10px 6px}
+ .gauges div{font-size:13px}strong{font-size:19px}
+ #play{min-width:64px}
+ header div{font-size:19px}header img{width:30px}
+ #angle{width:100px}
+}
+@media(max-width:385px){header div span{display:none}.transport{flex-wrap:wrap}#stamp{order:2;flex-basis:100%;text-align:center}}

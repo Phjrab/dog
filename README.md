@@ -2,7 +2,17 @@
 
 말티즈를 첫 외장으로 사용하는 Jetson Orin Nano 기반 시제품입니다. 목 3축과 꼬리 1축, 양모 펠트와 4색 프린트 외장, 분리형 머리·몸통·꼬리를 설계하고 로컬 교감 기능을 구현했습니다.
 
-## R5 · 우리 강아지와 사계절
+## R6 · 로봇과 화면 속 강아지의 동작 비교
+
+**Jetson 하나로 먼저 시험할 수 있습니다.** [실행과 사용법](engineering/v5/software/README.ko.md)에 따라 시뮬레이션을 켜고 ‘오늘 → 인사 연습’을 눌러 보세요. ‘동작 비교’에서 R2 로봇과 화면 속 강아지가 같은 네 관절의 목표 각도를 받아 움직입니다. 실물 USB에 연결하면 제어기가 수신을 확인한 명령을 표시합니다. 실제 각도 측정은 센서가 필요합니다.
+
+![시뮬레이션에서 귀가 인사 중인 설계 모델과 화면 속 강아지](engineering/v5/software/sync-r6.png)
+
+[동작 비교 영상](engineering/v5/software/greeting-r6.mp4) · [동기화 원리와 검증](engineering/v5/software/SYNC.ko.md) · [표정과 생활 리듬](engineering/v5/software/LIFE.ko.md) · [추억 속 장소](engineering/v5/software/PLACES.ko.md) · [휴대폰 화면](engineering/v5/software/mobile-r6.png)
+
+설치 없이 보려면 저장소를 내려받아 `engineering/v5/software/static/paired.html`을 브라우저로 여세요. 여섯 동작과 내부 구조를 확인하고, 원하는 순간에 멈추거나 0.25배속으로 돌려 볼 수 있습니다.
+
+## 반려견 사진과 사계절
 
 **오늘 → 그림 바꾸기**에서 사진 1~6장을 고르고 가장 마음에 드는 자세를 선택합니다. 기본 방식은 기기 안에서 배경을 분리하고, 다른 사진의 털색을 참고해 기준 사진을 그림으로 만듭니다. 이 그림에 Jetson의 달과 시각에 맞는 풍경 16가지가 번갈아 나타납니다.
 

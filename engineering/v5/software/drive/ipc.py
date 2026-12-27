@@ -43,11 +43,17 @@ def write(conn, data):
 def call(db, command='status', **fields):
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
-            sock.settimeout(.35)
+            sock.settimeout(.12 if command == 'motion' else .35)
             sock.connect(address(db))
             write(sock, dict(command=command, **fields))
             result = message(sock)
+            if command == 'motion' and not fields and 'refused' in result:
+                raise ValueError('motor service does not support pose telemetry')
     except (OSError, ValueError):
+        if command == 'motion':
+            return dict(mode='offline', phase='offline', result='', action='', run='',
+                        done=0, frames=0, now_ms=round(time.monotonic()*1000, 3),
+                        stale=True, samples=[])
         if command == 'senses':
             from senses import offline
             return offline()
@@ -61,6 +67,8 @@ def call(db, command='status', **fields):
 
 def dispatch(control, data):
     cmd = data.get('command')
+    if cmd == 'motion' and len(data) == 1:
+        return control.motion()
     if cmd in ('status', 'stop') and len(data) == 1:
         return control.status() if cmd == 'status' else control.stop()
     if cmd == 'senses' and len(data) == 1:
@@ -71,6 +79,11 @@ def dispatch(control, data):
         return control.senses.demo('look', data['x'], data['y'])
     if cmd == 'allow' and set(data) == {'command', 'source', 'seconds'}:
         return control.allow(data['source'], data['seconds'])
+    if cmd == 'simulate' and set(data) == {'command','action','ticket'} and data['action'] == 'greet':
+        # Recheck at the serial owner, even if the page saw a simulator before a service restart.
+        if control.link.hardware:
+            raise Refused('이 인사 미리보기는 시뮬레이션에서만 사용할 수 있어요.')
+        return control.start('greet', data['ticket'])
     if cmd == 'play' and set(data) == {'command','action','ticket'} and data['action'] in ACTIONS:
         return control.start(data['action'], data['ticket'])
     raise Refused('요청 형식이 올바르지 않습니다.')

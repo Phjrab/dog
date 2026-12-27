@@ -61,7 +61,7 @@ async function api(url, body, method = body===undefined ? 'GET':'POST') {
   }
   connected(true)
   if(response.status===401 && url !== 'login') {clearSession();return null}
-  if(response.ok&&url==='cover/render')return response
+  if(response.ok&&(url==='cover/render'||url==='place/render'))return response
   const json = await response.json()
   if(!response.ok) throw Error(json.error || '요청을 처리할 수 없어요.')
   return json
@@ -195,6 +195,8 @@ function draw(prev){
   const changed=first||JSON.stringify(prev.memories)!==JSON.stringify(data.memories)
   updateDiary(prev,changed)
   updateCover(prev)
+  MomoLife.update(data,prev)
+  if(prev&&isHome&&prev.presence!=='home'&&data.greeting_motion)MomoLife.activity('greet')
   if(changed||prev.routines.today!==data.routines.today){
     if(!first)window.dispatchEvent(new CustomEvent('momo-archive',{detail:prev.memories}))
     text('#count','함께한 순간 '+data.memories.length+'개')
@@ -210,6 +212,7 @@ function draw(prev){
       }
     }
   }
+  $('#film-link').hidden=!data.video
   if(!data.video){
     $('#play-btn').disabled=true
     text('#play-btn span','렌더링 준비 중')
@@ -229,7 +232,6 @@ function draw(prev){
   text('#phone-line',data.phone?'휴대폰 자동화 키가 발급되어 있어요.':'휴대폰의 집 도착·출발 자동화에 연결할 수 있어요.')
   $('#revoke').hidden=!data.phone
   text('#new-token',data.phone?'새 키 발급':'휴대폰 자동화 연결')
-  if(isHome && data.greeting_motion && !data.routines.quiet && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !$('#today').hidden && !modal.open && (prev ? prev.presence!=='home' : Date.now()-Number(data.changed)*1000<60000)) play(true)
 }
 async function refresh(){
   const seq=++revision
@@ -349,9 +351,11 @@ document.addEventListener('visibilitychange',()=>{if(data&&!document.hidden)refr
 // The ticket comes only from the current, permitted service state. Video playback never drives PWM.
 const drives = $$('[data-motion]')
 const driveName = Object.fromEntries(Array.from(drives,b=>[b.dataset.motion,b.textContent]))
+Object.assign(driveName,{look:'눈 맞추기',pet:'쓰다듬기'})
 let driveVersion=0, driveState=null, driveTimer
 function showDrive(state){
   driveState=state
+  window.MomoMirror?.status(state)
   const usb=state.mode==='usb', offline=state.mode==='offline'
   const moving=['starting','playing','stopping'].includes(state.phase)
   $('.drive').dataset.mode=state.mode
@@ -392,7 +396,7 @@ async function readDrive(command){
   const v=++driveVersion
   let fast=false
   try{
-    const status=await api('drive',command)
+    const status=command?.simulate ? await api('simulate',{ticket:command.ticket}) : await api('drive',command)
     if(status && data && v===driveVersion) fast=showDrive(status)
   }catch(err){
     if(v===driveVersion && data){
@@ -409,6 +413,7 @@ for(const button of drives)button.addEventListener('click',async()=>{
   if(driveState.mode==='usb'&&!confirm('실물에서 '+driveName[action]+' 동작을 한 번 실행할까요? 가동 범위와 물리 차단기를 확인하세요.'))return
   drives.forEach(b=>b.disabled=true)
   await readDrive({action,ticket})
+  MomoMirror.poll()
 })
 for(const id of ['#drive-stop','#quick-stop'])on(id,'click',()=>readDrive({action:'stop'}))
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)readDrive()})
