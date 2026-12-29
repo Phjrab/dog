@@ -42,7 +42,7 @@ sh run-simulation.command
 
 ![시뮬레이션에서 귀가 인사 중인 설계 모델과 화면 속 강아지](engineering/v5/software/sync-r6.png)
 
-[동작 비교 영상](engineering/v5/software/greeting-r6.mp4) · [동기화 원리와 검증](engineering/v5/software/SYNC.ko.md) · [표정과 생활 리듬](engineering/v5/software/LIFE.ko.md) · [추억 속 장소](engineering/v5/software/PLACES.ko.md) · [휴대폰 화면](engineering/v5/software/mobile-r6.png)
+[60초 시연 영상의 파트별 캡처](docs/video/momo-demo-60s/) · [동작 비교 영상](engineering/v5/software/greeting-r6.mp4) · [동기화 원리와 검증](engineering/v5/software/SYNC.ko.md) · [표정과 생활 리듬](engineering/v5/software/LIFE.ko.md) · [추억 속 장소](engineering/v5/software/PLACES.ko.md) · [휴대폰 화면](engineering/v5/software/mobile-r6.png)
 
 동작 연습실에서 여섯 동작과 내부 구조를 확인하고, 원하는 순간에 멈추거나 0.25배속으로 돌려 볼 수 있습니다.
 
