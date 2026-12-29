@@ -2,6 +2,12 @@
 
 말티즈를 첫 외장으로 사용하는 Jetson Orin Nano 기반 시제품입니다. 목 3축과 꼬리 1축, 양모 펠트와 4색 프린트 외장, 분리형 머리·몸통·꼬리를 설계하고 로컬 교감 기능을 구현했습니다.
 
+## 팀원 PC에서 Codex로 Jetson 작업하기
+
+**[① SSH 접속 준비](docs/jetson/README.ko.md) · [② 복사해서 쓰는 Codex 프롬프트](docs/jetson/CODEX.ko.md) · [③ 실기 작업 목록과 결과 기록](docs/jetson/TASKS.ko.md)**
+
+팀원 PC에서 `ssh momo-jetson`으로 로그인할 수 있으면 빈 작업 폴더를 Codex로 열고 **1번 프롬프트**를 붙여 넣으세요. 저장소를 내려받고 Jetson에 같은 버전을 준비한 뒤, 모터 없이 제어 성능을 측정합니다. [SSH 터널로 대시보드 열기](docs/jetson/README.ko.md#원격-화면-열기)까지는 Drive 권한이나 별도 부품이 필요 없습니다.
+
 ## 다운로드와 첫 실행
 
 **[Google Drive 전체 폴더](https://drive.google.com/drive/folders/1eohBF38O-IA2cue3doIUzDpfNbP5axtd)** · [Orin 조립 STEP](#orin-조립-step) · [대화·음성 모델](#로컬-대화와-음성-입력) · [이전 배포본](#이전-배포본) · [파일 검증](#다운로드-검증)
