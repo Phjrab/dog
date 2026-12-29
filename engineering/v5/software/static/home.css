@@ -53,6 +53,9 @@ progress{width:100%;accent-color:var(--teal)}
 .bar{height:88px;gap:clamp(20px,5vw,86px)}
 .brand{font-size:25px;font-weight:850;letter-spacing:-.065em;gap:7px;white-space:nowrap}
 .brand img{width:44px;transform:rotate(-7deg)}
+.bar .brand{min-width:0}
+.bar .brand img{flex:none}
+.bar .brand .pet{overflow:hidden;text-overflow:ellipsis}
 nav{gap:clamp(17px,2.8vw,40px);margin-right:auto}
 nav a{font-size:16px;font-weight:600;letter-spacing:-.03em;white-space:nowrap;color:var(--muted);height:44px;position:relative}
 nav a[aria-current],nav a:hover{color:var(--ink)}
