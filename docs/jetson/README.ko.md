@@ -1,6 +1,6 @@
 # 팀원 PC에서 Jetson에 접속하기
 
-[Codex에 붙여 넣을 프롬프트](CODEX.ko.md) · [실기 작업 목록과 결과 기록](TASKS.ko.md) · [모모 첫 화면](../../README.md)
+[Qwen3 대화와 시뮬레이션 검증 보고서](qwen-report/README.md) · [Codex에 붙여 넣을 프롬프트](CODEX.ko.md) · [실기 작업 목록과 결과 기록](TASKS.ko.md) · [모모 첫 화면](../../README.md)
 
 목표는 **팀원 PC의 브라우저에서 Jetson이 실행하는 R7 시뮬레이션을 보고, 보드에서 첫 성능 수치를 얻는 것**입니다. Jetson Orin Nano 한 대로 시작합니다. 서보, Pico, 카메라, 모델 파일과 Google Drive 권한은 첫날에 필요 없습니다.
 
