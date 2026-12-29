@@ -16,7 +16,7 @@ import threading
 import wave
 
 from flask import abort, jsonify, request
-from store import connect, cards
+from store import connect, cards, get
 from routines import manual_only
 from keepsakes import diary_question
 from datetime import date
@@ -53,8 +53,8 @@ FOCUSED_CUES = (
         ('과제를 다 끝냈어.', '끝까지 해냈구나! 정말 고생 많았어.'),
         ('드디어 작업을 마쳤어.', '와, 수고했어! 다 끝내니까 기분이 어때?'))),
     (r'^안녕[!.?~ ]*$|반가워(?:[!.?~ ]|$)', (
-        ('안녕, 모모!', '안녕! 만나서 반가워.'),
-        ('모모야 반가워.', '나도 반가워! 잘 지냈어?'))),
+        ('안녕!', '안녕! 만나서 반가워.'),
+        ('정말 반가워.', '나도 반가워! 잘 지냈어?'))),
 )
 
 
@@ -161,19 +161,130 @@ def respond_with_memory(item,prompt,emotion=None):
     return lead+' '+REACTIONS[emotion]
 
 
-def infer(path, prompt, history, memory=None):
+# Read the household setting on every turn. It is independent of album consent.
+def pet_name(db):
+    if not db.is_file():
+        return ''
+    with connect(db) as conn:
+        return get(conn, 'name').strip()
+
+
+def address(prompt, name):
+    """Separate a direct call from the request that follows it."""
+    if not name:
+        return False, prompt
+    match = re.match(re.escape(name) + r'(?:이야|아|야)?(?:[\s,!.?~…]+|$)', prompt, re.I)
+    return (True, prompt[match.end():]) if match else (False, prompt)
+
+
+def asks_name(text):
+    compact = re.sub(r'[\s,!.?~…]', '', text)
+    return bool(re.fullmatch(
+        r'(?:안녕)?(?:(?:너|넌|너는|네|니|너의|당신의)?이름(?:이|은|을)?(?:좀)?'
+        r'(?:뭔데|뭐(?:야|니|지|였지|였어|더라|라고(?:했지)?|예요|에요|냐)?|어떻게(?:돼|되니|돼요)|알려(?:줘|줄래|주세요)|말해(?:줘|봐)|기억(?:나|해))?'
+        r'|(?:너|넌|너는)누구(?:야|니|지|세요)?|(?:너의|너|넌|너는)?자기소개(?:를)?(?:해줘|해봐|해줄래|해주세요|부탁해)?'
+        r'|(?:내가)?(?:너를|널)(?:뭐라고|어떻게)부르면(?:돼|될까))',
+        compact))
+
+
+def owner_question(text):
+    key = re.sub(r'[\s,!.?~…]', '', text)
+    return bool(re.match(r'(?:내|제|나의|저의)이름(?:이|은|을)?(?:뭐|알|기억|맞혀|$)', key))
+
+
+def identity_reply(answer, name):
+    """Validate only. The displayed answer must come from the model verbatim."""
+    if not answer or len(answer) > 105 or '?' in answer:
+        return False
+    # Match the whole name, including Korean copula forms, not a longer nickname.
+    token = (r'(?<!\w)' + re.escape(name)
+             + r'(?=[”’]?(?:이야|야|이에요|예요|입니다|이지|지|이라고|라고|이다|다)?[.!~…]*$)')
+    match = re.search(token, answer)
+    if not match or re.search(r'(?:너|네|니)의?\s*이름|(?:너는|넌|당신은)\s*', answer):
+        return False
+    # Check all non-name text, including unsupported scripts and invented dates.
+    check = answer[:match.start()] + '강아지' + answer[match.end():]
+    return grounded(check, '')
+
+
+def profile(name):
+    # Names are data, never chat-template tags, instructions or grammar fragments.
+    if not (name and len(name) <= 12 and name.isprintable() and '<' not in name and '>' not in name):
+        return ''
+    return json.dumps({'이름': name}, ensure_ascii=False)
+
+
+def identify_pet(path, name, question):
+    facts = profile(name)
+    if not facts:
+        raise ValueError('identity mismatch')
+    # No examples, output grammar, output prefix, previous name, or quoted memories.
+    instructions = (
+        '당신은 반려견입니다. 아래 프로필의 이름을 그대로 사용해 본인을 짧은 한국어 한 문장으로 소개하세요.\n' + facts,
+        '아래 프로필은 당신의 정보입니다. 이름 필드의 값만 그대로 답하세요. '
+        '공백이나 설명을 추가하지 마세요.\n' + facts,
+    )
+    for system in instructions:
+        messages = [dict(role='system', content=system),
+                    dict(role='user', content=question+' /no_think')]
+        payload = chat_payload(messages, focused=True)
+        # Stop at the sentence boundary, without specifying any answer tokens.
+        payload['stop'] = [s for s in ('. ', '! ', '\n') if s not in name]
+        answer = complete(path, payload)
+        if identity_reply(answer, name):
+            return answer
+    raise ValueError('identity mismatch')
+
+
+def chat_payload(messages, focused):
+    return dict(model=MODEL, messages=messages, max_tokens=72,
+                temperature=.2 if focused else .35, top_p=.8, top_k=20,
+                presence_penalty=.15 if focused else .4, stream=False,
+                cache_prompt=False, chat_template_kwargs={'enable_thinking':False})
+
+
+def complete(path, payload):
+    connection = PrivateHTTP(path)
+    try:
+        connection.request('POST', '/v1/chat/completions', json.dumps(payload).encode(),
+                           {'Content-Type':'application/json'})
+        result = connection.getresponse()
+        if result.status != 200:
+            raise ValueError('unavailable')
+        answer = json.loads(result.read(32768))['choices'][0]['message']['content']
+    finally:
+        connection.close()
+    if not isinstance(answer,str) or ('<think>' in answer and '</think>' not in answer):
+        raise ValueError('no final answer')
+    return answer.rsplit('</think>',1)[-1].strip()
+
+
+def infer(path, prompt, history, memory=None, name=''):
     if not enabled(path):
         raise ConnectionError()
-    messages = [dict(role='system', content=LANGUAGE)]
-    examples = conversation_examples(prompt) if memory is None else EXAMPLES
+    called, text = address(prompt, name)
+    if name and asks_name(text):
+        return identify_pet(path, name, text)
+    greeting = called and not text
+    owner = owner_question(text)
+    system = LANGUAGE
+    examples = conversation_examples(text)
+    if greeting:
+        system = ('A friend has just called YOUR name. Ask what they need, directly in casual Korean. '
+                  'One short question in Hangul. Do not repeat any name or use emoji.')
+        text = prompt
+        examples, history = (), ()
+    elif owner:
+        system = ('You do not know the user’s name. Ask them what they would like to be called. '
+                  'Use one short question in Korean, no quotes.')
+        examples, history = (), ()
+    elif name and (called or '이름' in text or name in text) and profile(name):
+        system += '\n네 반려견 프로필이야. 이 이름은 사용자 이름이 아니야. ' + profile(name)
+    messages = [dict(role='system', content=system)]
     for prev in (*examples, *history):
         messages.extend([dict(role='user', content=prev[0]), dict(role='assistant',content=prev[1])])
-    messages.append(dict(role='user',content=prompt+' /no_think'))
-    payload = dict(model=MODEL, messages=messages, max_tokens=72, temperature=.35,
-                   top_p=.8, top_k=20, presence_penalty=.4, stream=False,
-                   cache_prompt=False, chat_template_kwargs={'enable_thinking':False})
-    if examples is not EXAMPLES:
-        payload.update(temperature=.2, presence_penalty=.15)
+    messages.append(dict(role='user',content=text+' /no_think'))
+    payload = chat_payload(messages, examples is not EXAMPLES and memory is None)
     if memory is not None:
         # Do not pass image bytes, prior memories, secret fields, file paths or tools to the LLM.
         context={k:memory[k] for k in ('title','day','note')}
@@ -187,24 +298,20 @@ def infer(path, prompt, history, memory=None):
             dict(role='user',content=json.dumps({'memory':context,'question':prompt},ensure_ascii=False))]
         payload.update(grammar='root ::= '+' | '.join(json.dumps(k) for k in REACTIONS),
                        max_tokens=10,temperature=0.1)
-    connection = PrivateHTTP(path)
-    try:
-        connection.request('POST', '/v1/chat/completions', json.dumps(payload).encode(),
-                           {'Content-Type':'application/json'})
-        result = connection.getresponse()
-        if result.status != 200:
-            raise ValueError('unavailable')
-        answer = json.loads(result.read(32768))['choices'][0]['message']['content']
-    finally:
-        connection.close()
-    if not isinstance(answer,str) or ('<think>' in answer and '</think>' not in answer):
-        raise ValueError('no final answer')
-    answer = ' '.join(answer.rsplit('</think>',1)[-1].split())
+    answer = complete(path, payload)
     if memory is not None:
         if answer not in REACTIONS:
             raise ValueError('invalid label')
         return respond_with_memory(memory,prompt,answer)
-    answer = clean_reply(answer)
+    answer = clean_reply(' '.join(answer.split()))
+    if greeting and (name.casefold() in answer.casefold() or not grounded(answer, prompt)):
+        # A vocative can be misread as the speaker's name. Retry the same event
+        # without the literal address. No example response is supplied.
+        messages = [dict(role='system', content=system),
+                    dict(role='user', content='(너를 부른다) /no_think')]
+        answer = clean_reply(complete(path, chat_payload(messages, focused=True)))
+    if name and (owner or greeting) and name.casefold() in answer.casefold():
+        raise ValueError('identity mismatch')
     reason = rejection_reason(answer, prompt)
     if reason:
         raise ValueError('unsuitable:' + reason)
@@ -219,7 +326,8 @@ def fallback_reason(error):
         for reason in ('missing_korean', 'length', 'character', 'unsupported_claim', 'time_or_number'):
             if str(error) == 'unsuitable:' + reason:
                 return 'output_filter.' + reason
-        return {'unavailable':'http_status',
+        return {'identity mismatch':'identity_mismatch',
+                'unavailable':'http_status',
                 'no final answer':'incomplete', 'invalid label':'memory_label'}.get(
                     str(error), 'invalid_response')
     return 'invalid_response'
@@ -273,7 +381,11 @@ def talk(db,prompt,history,*,pin=0,recent=0,remember=True):
     sock=db.with_name('momo-llm.sock')
     source=None
     reason=''
-    if remember:
+    prompt = prompt.strip()
+    name = pet_name(db)
+    called, request_text = address(prompt, name)
+    identify = bool(name and asks_name(request_text))
+    if remember and not identify and not owner_question(request_text) and not (called and not request_text):
         from memory_match import match
         with connect(db) as conn:
             # In manual mode even a previous match is not an explicit choice.
@@ -295,12 +407,17 @@ def talk(db,prompt,history,*,pin=0,recent=0,remember=True):
         abort(429,'먼저 들은 이야기에 답하고 있어요.')
     try:
         try:
-            reply=infer(sock,prompt.strip(),history,source)
+            reply=infer(sock,prompt,history,source,name if not source else '')
             engine='qwen'
         except (HTTPException,OSError,ValueError,KeyError,IndexError,TypeError) as error:
             logging.getLogger(__name__).warning('Local reply fallback: %s', fallback_reason(error))
-            reply=respond_with_memory(source,prompt) if source else simple(prompt)
+            if source:
+                reply=respond_with_memory(source,prompt)
+            else:
+                reply=simple(request_text)
             engine='basic'
+        if not source and name and pet_name(db) != name:
+            abort(409,'대화 중 이름이 바뀌었어요. 다시 물어봐 주세요.')
         if source:
             with connect(db) as conn:
                 if not pin and manual_only(conn):
