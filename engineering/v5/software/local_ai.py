@@ -3,6 +3,7 @@ from http.client import HTTPConnection, HTTPException
 import array
 import sys
 import json
+import logging
 import os
 from pathlib import Path
 import re
@@ -36,15 +37,59 @@ EXAMPLES = (
 )
 
 
-def grounded(answer,prompt):
-    if not re.search('[가-힣]',answer) or len(answer)>105:
-        return False
+# Guide the model with nearby examples, never a replacement reply.
+QUIET = r'조용히|말\s*없이|말하지\s*마|말\s*걸지|조언\s*말|그냥\s*들어|(?:얘기|이야기)만\s*들어'
+REST = r'(?<![가-힣])(?:쉬(?:자|(?:어|었다)\s*가자|고\s*싶어)|쉴(?:래|까))(?=[,.!?~…\s]|$)'
+CUES = (
+    (QUIET, (('조용히 곁에 있어 줄래?', '응, 말없이 네 옆에 있을게.'),
+             ('충고 말고 들어만 줘.', '응, 가만히 듣고 있을게.'))),
+    (REST, (('우리 잠깐 쉬어 갈까?', '좋아, 같이 쉬자. 네 옆에 있을게.'),
+            ('잠깐 나랑 쉬어 줄래?', '응, 우리 편하게 쉬자.'))),
+    (r'외로워|외롭|외로운', (('혼자라서 쓸쓸해.', '많이 외롭구나. 내가 곁에 있을게.'),)),
+    (r'보고\s*싶|그리워|그립', (('고양이가 보고 싶어.', '많이 그립구나. 어떤 모습이 제일 생각나?'),)),
+)
+FOCUSED_CUES = (
+    (r'(?:마쳤|끝냈|해냈|성공했|다 맞췄)(?:어|다|네)[.!~… ]*$', (
+        ('과제를 다 끝냈어.', '끝까지 해냈구나! 정말 고생 많았어.'),
+        ('드디어 작업을 마쳤어.', '와, 수고했어! 다 끝내니까 기분이 어때?'))),
+    (r'^안녕[!.?~ ]*$|반가워(?:[!.?~ ]|$)', (
+        ('안녕, 모모!', '안녕! 만나서 반가워.'),
+        ('모모야 반가워.', '나도 반가워! 잘 지냈어?'))),
+)
+
+
+def conversation_examples(prompt):
+    for pattern, examples in CUES:
+        if re.search(pattern, prompt):
+            return (*EXAMPLES, *examples)
+    for pattern, examples in FOCUSED_CUES:
+        if re.search(pattern, prompt):
+            return examples
+    return EXAMPLES
+
+
+def clean_reply(answer):
+    # Only remove allowlisted decorations at the very end. Recheck all remaining text.
+    return re.sub(r'(?:[🐾😊]\ufe0f?\s*)+\Z', '', answer).rstrip()
+
+
+def rejection_reason(answer, prompt):
+    if not re.search('[가-힣]', answer):
+        return 'missing_korean'
+    if len(answer) > 105:
+        return 'length'
     if re.search(r'[^가-힣0-9 .,?!~…“”‘’\-]',answer):
-        return False
+        return 'character'
     if any(term in answer for term in ('내 몸','내가 겪','난 예전','기억나','기억이 나','기억해','다녀왔어!', '주인님', '인공지능')):
-        return False
-    return all(t in prompt for t in re.findall(
-        r'어제|그제|내일|작년|지난|지난번|해질녘|새벽|저번|며칠|오늘|아까|그때|방금|예전|[0-9]+',answer))
+        return 'unsupported_claim'
+    if any(t not in prompt for t in re.findall(
+        r'어제|그제|내일|작년|지난|지난번|해질녘|새벽|저번|며칠|오늘|아까|그때|방금|예전|[0-9]+',answer)):
+        return 'time_or_number'
+    return None
+
+
+def grounded(answer, prompt):
+    return rejection_reason(answer, prompt) is None
 
 
 class PrivateHTTP(HTTPConnection):
@@ -120,12 +165,15 @@ def infer(path, prompt, history, memory=None):
     if not enabled(path):
         raise ConnectionError()
     messages = [dict(role='system', content=LANGUAGE)]
-    for prev in (*EXAMPLES,*history):
+    examples = conversation_examples(prompt) if memory is None else EXAMPLES
+    for prev in (*examples, *history):
         messages.extend([dict(role='user', content=prev[0]), dict(role='assistant',content=prev[1])])
     messages.append(dict(role='user',content=prompt+' /no_think'))
     payload = dict(model=MODEL, messages=messages, max_tokens=72, temperature=.35,
                    top_p=.8, top_k=20, presence_penalty=.4, stream=False,
                    cache_prompt=False, chat_template_kwargs={'enable_thinking':False})
+    if examples is not EXAMPLES:
+        payload.update(temperature=.2, presence_penalty=.15)
     if memory is not None:
         # Do not pass image bytes, prior memories, secret fields, file paths or tools to the LLM.
         context={k:memory[k] for k in ('title','day','note')}
@@ -156,12 +204,32 @@ def infer(path, prompt, history, memory=None):
         if answer not in REACTIONS:
             raise ValueError('invalid label')
         return respond_with_memory(memory,prompt,answer)
-    if not grounded(answer,prompt):
-        raise ValueError('unsuitable')
+    answer = clean_reply(answer)
+    reason = rejection_reason(answer, prompt)
+    if reason:
+        raise ValueError('unsuitable:' + reason)
     return ' '.join(re.split(r'(?<=[.?!。])\s+',answer)[:2])[:140]
 
 
+def fallback_reason(error):
+    # Only return fixed labels. The exception may include personal text.
+    if isinstance(error, (HTTPException, OSError)):
+        return 'transport'
+    if isinstance(error, ValueError):
+        for reason in ('missing_korean', 'length', 'character', 'unsupported_claim', 'time_or_number'):
+            if str(error) == 'unsuitable:' + reason:
+                return 'output_filter.' + reason
+        return {'unavailable':'http_status',
+                'no final answer':'incomplete', 'invalid label':'memory_label'}.get(
+                    str(error), 'invalid_response')
+    return 'invalid_response'
+
+
 def simple(text):
+    if re.search(QUIET, text):
+        return '응, 조용히 네 곁에 있을게.'
+    if re.search(REST, text):
+        return '좋아, 같이 쉬자. 네 곁에 있을게.'
     if re.search('지쳐|슬퍼|힘들|버거|피곤|힘든|속상|힘드|지쳤', text):
         return '오늘 마음 쓸 일이 많았구나. 내 옆에서 조금 쉬어 갈래?'
     if re.search('기뻐|행복|신나|좋았|해냈',text):
@@ -229,7 +297,8 @@ def talk(db,prompt,history,*,pin=0,recent=0,remember=True):
         try:
             reply=infer(sock,prompt.strip(),history,source)
             engine='qwen'
-        except (HTTPException,OSError,ValueError,KeyError,IndexError,TypeError):
+        except (HTTPException,OSError,ValueError,KeyError,IndexError,TypeError) as error:
+            logging.getLogger(__name__).warning('Local reply fallback: %s', fallback_reason(error))
             reply=respond_with_memory(source,prompt) if source else simple(prompt)
             engine='basic'
         if source:
