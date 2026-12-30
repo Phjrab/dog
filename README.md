@@ -2,6 +2,29 @@
 
 말티즈를 첫 외장으로 사용하는 Jetson Orin Nano 기반 시제품입니다. 목 3축과 꼬리 1축, 양모 펠트와 4색 프린트 외장, 분리형 머리·몸통·꼬리를 설계하고 로컬 교감 기능을 구현했습니다.
 
+## 모터 1안과 2안 비교
+
+**현재 시제품은 2안 E1-B′ R2입니다.** 목 3축과 꼬리 1축의 서보 비용을 1안보다 **315,260원(74.5%)** 줄입니다. 모터가 실제로 어느 위치까지 움직였는지 제어기에서 읽어야 한다면 1안을 검토하세요.
+
+| 비교 항목 | 1안 · M1 다이나믹셀 | 2안 · E1 MG92B |
+| --- | --- | --- |
+| **4축 서보 합계** | **423,060원** · 2축 모듈 1개 + 1축 모듈 2개 | **107,800원** · 같은 서보 4개 |
+| 목 끄덕임·기울임 | [2XC430-W250-T](https://www.devicemart.co.kr/goods/view?no=13201612) 1개 × 266,200원 | [TowerPro MG92B](https://www.devicemart.co.kr/goods/view?no=15819780) 2개 × 26,950원 |
+| 목 좌우 회전 | [XL330-M288-T No.4](https://www.devicemart.co.kr/goods/view?no=16060016) 1개 × 78,430원 | MG92B 1개 × 26,950원 |
+| 꼬리 흔들기 | [XL330-M288-T No.6](https://www.devicemart.co.kr/goods/view?no=16060018) 1개 × 78,430원 | MG92B 1개 × 26,950원 |
+| 전원·제어 | 12 V와 5 V 분리 · TTL 시리얼 통신 | 5 V 서보 전원 · Pico로 PWM 4채널 제어 |
+| 장점 | [2XC430](https://emanual.robotis.com/docs/en/dxl/x/2xc430-w250/#present-position132)과 [XL330](https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/#present-position132)의 위치를 읽어 목표값과 비교할 수 있습니다. | 예비 서보 하나를 어느 축에나 쓸 수 있습니다. 현재 [제어 코드](engineering/v5/software/drive/README.ko.md)와 [Pico 펌웨어](engineering/v5/software/firmware/README.ko.md)가 이 구성 기준입니다. |
+| 단점 | 초기 비용이 높고 전원 두 종류와 다이나믹셀용 통신 연동이 필요합니다. | 화면은 목표 각도를 표시합니다. 실제 각도 측정에는 별도 센서가 필요하고 목 기어의 유격도 검증해야 합니다. |
+| **B′ 조립 파일** | [M1-B′ STEP](engineering/v5/layout/M1-BP.step) · [3D 모델 GLB](engineering/v5/layout/M1-BP.glb) | [E1-B′ R2 STEP](engineering/v5/revision/E1-BP-R2.step) · [3D 모델 GLB](engineering/v5/revision/E1-BP-R2.glb) · [Blender](engineering/v5/revision/E1-BP-R2.blend) |
+| 설계·구매 자료 | [M1 설계](engineering/v5/README.ko.md) · [B′ 배치](engineering/v5/layout/README.ko.md) · [단가표](engineering/v5/design/servos.csv) | [R2 설계](engineering/v5/revision/README.ko.md) · [단가표](engineering/v5/economy/electrical/stock.csv) · [구매 엑셀](engineering/v5/purchase/BOM.ko.xlsx) |
+
+축별 모델명 링크는 디바이스마트 구매 페이지로 연결됩니다. 2026년 12월 30일에 확인한 부가세 포함 판매가이며 배송비, 전원부, 제어기, 기어와 체결구 비용은 별도입니다.
+
+두 조립 파일은 모두 배터리가 Jetson 아래에 있는 B′ 배치입니다. 실물 모터 구동은 아직 검증 전입니다. [구동 방식 비교 이미지](engineering/v5/economy/view/compare.png)
+
+- **1안 구매 전** — No.4·No.6은 Reachy Mini용 암이 포함된 상품입니다. 설계에 쓰는 표준 혼과 아이들러의 동봉 여부를 확인하세요.
+- **2안 구매 전** — [구매표](engineering/v5/purchase/README.ko.md)의 2C 한 개로 먼저 고정 탭과 출력축을 실측하세요. 2D 세 개는 추가 구매분입니다. [두 안의 전원·신호 배선](engineering/v5/economy/electrical/README.ko.md)은 호환되지 않습니다.
+
 ## 팀원 PC에서 Codex로 Jetson 작업하기
 
 **[① SSH 접속 준비](docs/jetson/README.ko.md) · [② 복사해서 쓰는 Codex 프롬프트](docs/jetson/CODEX.ko.md) · [③ 실기 작업 목록과 결과 기록](docs/jetson/TASKS.ko.md)**
